@@ -1,0 +1,39 @@
+{
+  "mode": "device",
+  "object_type": "amplitude_bar",
+  "n_cells": 80,
+  "aperture_um": 77.2,
+  "period_x_um": 0.965,
+  "thickness_um": 0.22,
+  "n_si": 3.476,
+  "n_sub": 1.444,
+  "wl0_um": 1.55,
+  "resolution": 40,
+  "fwidth_rel": 0.16,
+  "prism_z_straddle": true,
+  "half_w_um": 18.0,
+  "edge_w_um": 0.8,
+  "beam_w_um": 28.0,
+  "phase_step_rad": 1.5707963267948966,
+  "d_air_um": 1.5,
+  "d_sub_um": 1.0,
+  "d_tot_air_um": 2.72,
+  "R": 0.9792724806593786,
+  "T": 0.018165907649112797,
+  "S_side": 5.366482973612928e-05,
+  "energy_error": 0.002507946861772581,
+  "inc_flux": 206.3358630415155,
+  "runtime_sec": 473.28680333900047,
+  "meep_time": 500.0,
+  "bars_top_bot": [
+    [
+      0.4825,
+      0.29164791252323863,
+      0.29164791252323863
+    ]
+  ],
+  "npz_path": "/home/mohammed/Desktop/Work_station/photon_prime/results/meep_edge/Nominal_amp_90_0.npz",
+  "theta_sw_deg": 90.0,
+  "cd_bias_um": 0.0,
+  "anchor": "top"
+}

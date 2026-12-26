@@ -1,0 +1,230 @@
+{
+  "device": "NVIDIA RTX A500 Laptop GPU",
+  "total_vram_mb": 3772.75,
+  "torch_version": "2.12.0+cu130",
+  "config": {
+    "wl_um": 1.55,
+    "theta_sw_deg": 82.0,
+    "n_layers": 8,
+    "kx0": 0.12,
+    "ky0": 0.08,
+    "formulation": "normal",
+    "num_refine": 2,
+    "num_slices": 8,
+    "grid": [
+      96,
+      96
+    ],
+    "radius_um": 0.26,
+    "period_um": 0.96,
+    "thickness_um": 0.22,
+    "n_warmup": 1,
+    "n_repeats": 3
+  },
+  "results": [
+    {
+      "M": 4,
+      "N_harmonics": 81,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_f64",
+      "horner8": {
+        "wall_ms_median": 243.388,
+        "wall_ms_runs": [
+          243.388,
+          241.546,
+          248.679
+        ],
+        "peak_vram_mb": 54.015,
+        "max_abs_Jt_minus_eig": 2.4163934630344137e-14,
+        "energy_err": 2.9976021664879227e-14,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 159.877,
+        "wall_ms_runs": [
+          178.06,
+          156.157,
+          159.877
+        ],
+        "peak_vram_mb": 46.834,
+        "max_abs_Jt_minus_eig": 1.5646490307760368e-14,
+        "energy_err": 5.995204332975845e-15,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.5223,
+      "vram_delta_mb": -7.181
+    },
+    {
+      "M": 4,
+      "N_harmonics": 81,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_ozaki_int8",
+      "horner8": {
+        "wall_ms_median": 252.551,
+        "wall_ms_runs": [
+          320.632,
+          237.74,
+          252.551
+        ],
+        "peak_vram_mb": 59.914,
+        "max_abs_Jt_minus_eig": 3.098975583589995e-14,
+        "energy_err": 3.9968028886505635e-14,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 177.835,
+        "wall_ms_runs": [
+          177.835,
+          176.407,
+          230.055
+        ],
+        "peak_vram_mb": 56.847,
+        "max_abs_Jt_minus_eig": 1.7497359348470785e-14,
+        "energy_err": 1.887379141862766e-14,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.4201,
+      "vram_delta_mb": -3.067
+    },
+    {
+      "M": 5,
+      "N_harmonics": 121,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_f64",
+      "horner8": {
+        "wall_ms_median": 742.539,
+        "wall_ms_runs": [
+          742.539,
+          519.76,
+          742.81
+        ],
+        "peak_vram_mb": 133.708,
+        "max_abs_Jt_minus_eig": 3.703825314006116e-14,
+        "energy_err": 4.596323321948148e-14,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 491.382,
+        "wall_ms_runs": [
+          494.849,
+          481.086,
+          491.382
+        ],
+        "peak_vram_mb": 112.816,
+        "max_abs_Jt_minus_eig": 2.7111728095843794e-14,
+        "energy_err": 1.532107773982716e-14,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.5111,
+      "vram_delta_mb": -20.892
+    },
+    {
+      "M": 5,
+      "N_harmonics": 121,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_ozaki_int8",
+      "horner8": {
+        "wall_ms_median": 789.914,
+        "wall_ms_runs": [
+          822.022,
+          789.914,
+          699.39
+        ],
+        "peak_vram_mb": 151.21,
+        "max_abs_Jt_minus_eig": 3.82478277345747e-14,
+        "energy_err": 1.1313172620930345e-13,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 493.215,
+        "wall_ms_runs": [
+          493.215,
+          441.633,
+          658.087
+        ],
+        "peak_vram_mb": 142.819,
+        "max_abs_Jt_minus_eig": 1.6486124509874748e-14,
+        "energy_err": 3.3084646133829665e-14,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.6016,
+      "vram_delta_mb": -8.391
+    },
+    {
+      "M": 6,
+      "N_harmonics": 169,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_f64",
+      "horner8": {
+        "wall_ms_median": 1462.495,
+        "wall_ms_runs": [
+          1462.495,
+          1429.672,
+          1510.373
+        ],
+        "peak_vram_mb": 242.248,
+        "max_abs_Jt_minus_eig": 1.0675337066698764e-13,
+        "energy_err": 2.453592884421596e-13,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 970.049,
+        "wall_ms_runs": [
+          989.45,
+          966.558,
+          970.049
+        ],
+        "peak_vram_mb": 204.059,
+        "max_abs_Jt_minus_eig": 5.695619953029399e-14,
+        "energy_err": 1.9539925233402755e-14,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.5077,
+      "vram_delta_mb": -38.189
+    },
+    {
+      "M": 6,
+      "N_harmonics": 169,
+      "L": 8,
+      "theta_sw_deg": 82.0,
+      "formulation": "normal",
+      "backend": "gpu_ozaki_int8",
+      "horner8": {
+        "wall_ms_median": 1470.238,
+        "wall_ms_runs": [
+          1345.378,
+          1587.698,
+          1470.238
+        ],
+        "peak_vram_mb": 273.504,
+        "max_abs_Jt_minus_eig": 4.084885292520479e-14,
+        "energy_err": 2.1649348980190553e-14,
+        "num_refine": 2
+      },
+      "ps16": {
+        "wall_ms_median": 844.812,
+        "wall_ms_runs": [
+          823.521,
+          880.849,
+          844.812
+        ],
+        "peak_vram_mb": 257.162,
+        "max_abs_Jt_minus_eig": 5.847927871636067e-14,
+        "energy_err": 3.0531133177191805e-14,
+        "num_refine": 2
+      },
+      "speedup_ps16_over_horner8": 1.7403,
+      "vram_delta_mb": -16.342
+    }
+  ]
+}

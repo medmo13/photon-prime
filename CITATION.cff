@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, GDSII layouts, or datasets, please cite the accompanying work."
+title: "photon-prime: Mode-Free Integer Tensor-Core Electrodynamics for Slanted-Sidewall Nonlocal Metasurfaces"
+version: 1.0.0
+date-released: 2026-12-26
+license: MIT
+repository-code: "https://github.com/medmo13/photon-prime"
+authors:
+  - family-names: Benaissa
+    given-names: Mohammed
+    email: med.benaissa.dz@gmail.com
+    orcid: "https://orcid.org/0000-0003-4727-3658"
+    affiliation: "Abou Bekr Belkaid University of Tlemcen, Tlemcen, Algeria"
+keywords:
+  - computational photonics
+  - rigorous coupled-wave analysis
+  - nonlocal metasurfaces
+  - quasi-BIC
+  - integer tensor cores
+  - ozaki scheme
+  - inverse design
+  - slanted sidewalls

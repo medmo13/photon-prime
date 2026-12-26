@@ -1,0 +1,18 @@
+{
+  "theta_sw_deg": 85.0,
+  "resolution": 50,
+  "grid_voxels": [
+    48,
+    48,
+    121
+  ],
+  "min_T_wl_um": 1.5899204244031833,
+  "min_T": 0.016640575333599413,
+  "min_T_R": 0.9661463209064004,
+  "rcwa_min_T_wl_um": 1.55,
+  "rcwa_min_T": 4.3139133450816256e-05,
+  "delta_wl_nm": 39.92042440318322,
+  "max_energy_err_near_notch": 0.04559760563121795,
+  "max_energy_err_full": 0.04559760563121795,
+  "elapsed_sec": 85.80449822200171
+}

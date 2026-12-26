@@ -1,0 +1,27 @@
+{
+  "gds_path": "/home/mohammed/Desktop/Work_station/photon_prime/results/phase_b_3d_laplacian/photon_prime_3d_c4v_laplacian_1550nm.gds",
+  "unit_um": 1.0,
+  "grid_nm": 1.0,
+  "period_um": 0.96,
+  "thickness_um": 0.22,
+  "n_si_polygons": 1,
+  "n_hole_polygons": 1,
+  "n_vertices_si": 215,
+  "n_vertices_hole": 224,
+  "si_fill_fraction": 0.8367057291666674,
+  "hole_area_fraction": 0.16329427083333325,
+  "array_size_um": [
+    9.6,
+    9.6
+  ],
+  "array_cells": 100,
+  "zero_area_check_pass": true,
+  "layer_map": {
+    "1/0": "c-Si 220 nm etched slab (positive)",
+    "2/0": "Air hole etch opening (inverse)"
+  },
+  "min_si_bridge_xy_nm": 525.0,
+  "min_si_bridge_diag_nm": 912.1677477306464,
+  "min_hole_opening_nm": 435.0,
+  "soi_mpw_120nm_rule_pass": true
+}
