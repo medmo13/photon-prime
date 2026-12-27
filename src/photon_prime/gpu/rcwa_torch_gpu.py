@@ -9,14 +9,14 @@ supporting native ``cpu_f64``, ``gpu_f64``, ``gpu_f32``, ``gpu_ozaki_int8``, and
 from __future__ import annotations
 
 import math
-from typing import Callable, Dict, Literal, Tuple
+from collections.abc import Callable
+from typing import Literal
 
 import numpy as np
 import torch
 
 from photon_prime.config import CANONICAL_GRATING, CanonicalGratingSpec
 from photon_prime.gpu.triton_ozaki import mixed_precision_csolve, ozaki_cmatmul
-
 
 PrecisionMode = Literal[
     "cpu_f64",
@@ -31,7 +31,7 @@ def _get_backend_config(
     mode: PrecisionMode,
     num_slices: int = 8,
     num_refine: int = 3,
-) -> Tuple[
+) -> tuple[
     torch.device,
     torch.dtype,
     torch.dtype,
@@ -140,7 +140,7 @@ def _cos_sinc_horner_batched(
     X: torch.Tensor,
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     poly_degree: int = 8,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Compute ``C = cos(sqrt(X))`` and ``S = sinc(sqrt(X))`` in batched Horner form."""
     bsz, n, _ = X.shape
     eye_n = torch.eye(n, dtype=X.dtype, device=X.device).unsqueeze(0).expand(bsz, n, n)
@@ -185,11 +185,11 @@ def _cos_sinc_horner_batched(
 
 
 def _redheffer_star_batched(
-    Sa: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
-    Sb: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Batched Redheffer star product ``Sa * Sb`` with memory-bounded packing."""
     A11, A12, A21, A22 = Sa
     B11, B12, B21, B22 = Sb
@@ -257,7 +257,7 @@ def _redheffer_star_batched(
 
 def _diagonal_interface_s_batched(
     y_left: torch.Tensor, y_right: torch.Tensor
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Exact diagonal S-matrix ``(B, N, N)`` for uniform interface ``y_left -> y_right``."""
     denom = y_left + y_right
     r_lr = (y_left - y_right) / denom
@@ -283,7 +283,7 @@ def _solve_modefree_batched_core(
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     poly_degree: int = 8,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Run batched ``cos/sinc`` Horner + Redheffer doubling from ``A (B, N, N)``."""
     bsz, n_harm, _ = A.shape
     complex_dtype = A.dtype
@@ -384,7 +384,7 @@ def transmittance_torch_dimer(
     num_slices: int = 8,
     num_refine: int = 3,
     n_doublings: int | None = None,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Differentiable batched ``(R, T)`` for the canonical 1D dimer grating."""
     device, real_dtype, complex_dtype, mm_fn, solve_fn = _get_backend_config(
         mode, num_slices=num_slices, num_refine=num_refine
@@ -442,7 +442,7 @@ def solve_spectrum_torch_dimer(
     num_slices: int = 8,
     num_refine: int = 3,
     n_doublings: int | None = None,
-) -> Dict[str, np.ndarray | int | str]:
+) -> dict[str, np.ndarray | int | float | str]:
     """Compute detached NumPy TE spectrum dictionary matching ``exp01`` solver output."""
     if n_doublings is None:
         n_doublings = _compute_n_doublings(wavelengths, spec, max_order)
@@ -480,7 +480,7 @@ def make_synthetic_2d_rcwa_inputs(
     real_dtype: torch.dtype,
     complex_dtype: torch.dtype,
     seed: int = 42,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, int]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, int]:
     """Construct well-conditioned 2D-scale passive RCWA inputs ``(A, kx_norm, k0, n_doublings)``."""
     gen = torch.Generator(device="cpu").manual_seed(seed)
     idx = torch.arange(n_dim, dtype=torch.float64)
@@ -515,7 +515,7 @@ def solve_rcwa_synthetic_2d_scale(
     mode: PrecisionMode,
     num_slices: int = 8,
     num_refine: int = 3,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Run Mode-Free RCWA on prebuilt 2D-scale matrices ``A (B, N, N)``."""
     _, _, _, mm_fn, solve_fn = _get_backend_config(
         mode, num_slices=num_slices, num_refine=num_refine
@@ -538,7 +538,7 @@ def solve_rcwa_synthetic_2d_scale(
 def solve_eig_baseline(
     A: torch.Tensor,
     hermitian: bool = False,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Compute eigendecomposition baseline mimicking standard 2D RCWA (``eig``) or 1D TE (``eigh``)."""
     if hermitian:
         return torch.linalg.eigh(A)

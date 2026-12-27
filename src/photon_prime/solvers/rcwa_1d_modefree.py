@@ -11,7 +11,6 @@ Supports four precision modes:
 from __future__ import annotations
 
 import math
-from typing import Dict, Tuple
 
 import jax
 import jax.numpy as jnp
@@ -42,7 +41,7 @@ _OZAKI_Q_IDX = np.array(
 def _ozaki_slice_real(mat: jax.Array, e_base: jax.Array) -> jax.Array:
     """Decompose real float64 matrix into 6 bit-sliced float32 layers using jax.lax.scan."""
 
-    def _step(rem: jax.Array, k: jax.Array) -> Tuple[jax.Array, jax.Array]:
+    def _step(rem: jax.Array, k: jax.Array) -> tuple[jax.Array, jax.Array]:
         step = jnp.exp2(e_base - (k + 1) * _OZAKI_BITS)
         q = jnp.round(rem / step) * step
         return rem - q, q.astype(jnp.float32)
@@ -76,13 +75,13 @@ def _cmatmul_ozaki(A: jax.Array, B: jax.Array) -> jax.Array:
 
 def _cmatmul_ozaki_fwd(
     A: jax.Array, B: jax.Array
-) -> Tuple[jax.Array, Tuple[jax.Array, jax.Array]]:
+) -> tuple[jax.Array, tuple[jax.Array, jax.Array]]:
     return _cmatmul_ozaki(A, B), (A, B)
 
 
 def _cmatmul_ozaki_bwd(
-    res: Tuple[jax.Array, jax.Array], gC: jax.Array
-) -> Tuple[jax.Array, jax.Array]:
+    res: tuple[jax.Array, jax.Array], gC: jax.Array
+) -> tuple[jax.Array, jax.Array]:
     A, B = res
     return _cmatmul_ozaki(gC, B.T), _cmatmul_ozaki(A.T, gC)
 
@@ -103,14 +102,14 @@ def _mixed_solve(M: jax.Array, B: jax.Array) -> jax.Array:
 
 def _mixed_solve_fwd(
     M: jax.Array, B: jax.Array
-) -> Tuple[jax.Array, Tuple[jax.Array, jax.Array]]:
+) -> tuple[jax.Array, tuple[jax.Array, jax.Array]]:
     X = _mixed_solve(M, B)
     return X, (M, X)
 
 
 def _mixed_solve_bwd(
-    res: Tuple[jax.Array, jax.Array], gX: jax.Array
-) -> Tuple[jax.Array, jax.Array]:
+    res: tuple[jax.Array, jax.Array], gX: jax.Array
+) -> tuple[jax.Array, jax.Array]:
     M, X = res
     gB = _mixed_solve(M.T, gX)
     gM = -(gB @ X.T)
@@ -133,14 +132,14 @@ def _ozaki_solve(M: jax.Array, B: jax.Array) -> jax.Array:
 
 def _ozaki_solve_fwd(
     M: jax.Array, B: jax.Array
-) -> Tuple[jax.Array, Tuple[jax.Array, jax.Array]]:
+) -> tuple[jax.Array, tuple[jax.Array, jax.Array]]:
     X = _ozaki_solve(M, B)
     return X, (M, X)
 
 
 def _ozaki_solve_bwd(
-    res: Tuple[jax.Array, jax.Array], gX: jax.Array
-) -> Tuple[jax.Array, jax.Array]:
+    res: tuple[jax.Array, jax.Array], gX: jax.Array
+) -> tuple[jax.Array, jax.Array]:
     M, X = res
     gB = _ozaki_solve(M.T, gX)
     gM = -_cmatmul_ozaki(gB, X.T)
@@ -177,7 +176,7 @@ def _cos_sinc_horner(
     X: jax.Array,
     precision: str,
     poly_degree: int = 8,
-) -> Tuple[jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array]:
     """Evaluate C = cos(sqrt(X)) and S = sinc(sqrt(X)) via jax.lax.scan Horner iteration."""
     n = X.shape[0]
     dtype = X.dtype
@@ -196,8 +195,8 @@ def _cos_sinc_horner(
     s_top = jnp.asarray(((-1) ** poly_degree) / math.factorial(2 * poly_degree + 1), dtype=dtype)
 
     def _horner_step(
-        carry: Tuple[jax.Array, jax.Array], coeffs: Tuple[jax.Array, jax.Array]
-    ) -> Tuple[Tuple[jax.Array, jax.Array], None]:
+        carry: tuple[jax.Array, jax.Array], coeffs: tuple[jax.Array, jax.Array]
+    ) -> tuple[tuple[jax.Array, jax.Array], None]:
         C_cur, S_cur = carry
         ck, sk = coeffs
         C_next = mm(C_cur, X) + ck * eye_n
@@ -211,10 +210,10 @@ def _cos_sinc_horner(
 
 
 def _redheffer_star(
-    Sa: Tuple[jax.Array, jax.Array, jax.Array, jax.Array],
-    Sb: Tuple[jax.Array, jax.Array, jax.Array, jax.Array],
+    Sa: tuple[jax.Array, jax.Array, jax.Array, jax.Array],
+    Sb: tuple[jax.Array, jax.Array, jax.Array, jax.Array],
     precision: str,
-) -> Tuple[jax.Array, jax.Array, jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array, jax.Array, jax.Array]:
     """Redheffer star product Sa * Sb for S-matrices mapping [a_in; b_out] -> [a_out; b_in]."""
     A11, A12, A21, A22 = Sa
     B11, B12, B21, B22 = Sb
@@ -242,7 +241,7 @@ def _redheffer_star(
 
 def _diagonal_interface_s(
     y_left: jax.Array, y_right: jax.Array
-) -> Tuple[jax.Array, jax.Array, jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array, jax.Array, jax.Array]:
     """Exact diagonal S-matrix at uniform-admittance interface y_left -> y_right."""
     denom = y_left + y_right
     r_lr = (y_left - y_right) / denom
@@ -259,7 +258,7 @@ def _solve_single_wl_modefree(
     n_doublings: int,
     polar_angle_rad: float,
     precision: str,
-) -> Tuple[jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array]:
     """Solve 1D TE grating R and T via eigendecomposition-free cos/sinc + Redheffer scan."""
     real_dtype = jnp.float32 if precision == "float32" else jnp.float64
     complex_dtype = jnp.complex64 if precision == "float32" else jnp.complex128
@@ -342,7 +341,7 @@ def solve_spectrum_modefree(
     polar_angle_rad: float = 0.0,
     precision: str = "float64",
     smooth_beta: float | None = None,
-) -> Dict[str, np.ndarray | int | str]:
+) -> dict[str, np.ndarray | int | str]:
     """Compute TE spectrum using eigendecomposition-free cos/sinc + Redheffer doubling."""
     if precision not in ("float64", "float32", "mixed", "ozaki"):
         raise ValueError(f"Unsupported precision={precision!r}")
@@ -411,7 +410,7 @@ def transmittance_modefree(
     max_order: int = 24,
     smooth_beta: float | None = 150.0,
     precision: str = "float64",
-) -> Tuple[float, np.ndarray]:
+) -> tuple[float, np.ndarray]:
     """Return differentiable transmittance T and gradient dT/d(w1, w2) for mode-free RCWA."""
     if precision not in ("float64", "float32", "mixed", "ozaki"):
         raise ValueError(f"Unsupported precision={precision!r}")

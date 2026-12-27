@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from typing import Dict, Tuple
 
 # Ensure CPU/x64 and single-thread BLAS before importing NumPy/JAX to avoid thread oversubscription.
 os.environ.setdefault("JAX_PLATFORMS", "cpu")
@@ -26,7 +25,7 @@ _SPECTRUM_JIT_CACHE: dict = {}
 def make_1d_grating_lattice_and_expansion(
     period_x: float,
     approximate_num_terms: int,
-) -> Tuple[fmmax.LatticeVectors, fmmax.Expansion]:
+) -> tuple[fmmax.LatticeVectors, fmmax.Expansion]:
     """Create a pure 1D-periodic lattice along x and symmetric Fourier expansion (G_y = 0)."""
     # Choose tiny transverse v so circular/parallelogramic truncation selects only G_y = 0.
     lattice = fmmax.LatticeVectors(
@@ -92,7 +91,7 @@ def solve_grating_spectrum(
     nx: int | None = None,
     polar_angle_rad: float = 0.0,
     smooth_beta: float | None = None,
-) -> Dict[str, np.ndarray | int]:
+) -> dict[str, np.ndarray | int]:
     """Compute TE reflectance R(lambda) and transmittance T(lambda) via FMMAX."""
     n_terms_req = approximate_num_terms or spec.fmmax_num_terms
     grid_nx = nx or spec.fmmax_nx
@@ -118,7 +117,7 @@ def solve_grating_spectrum(
 
     if cache_key not in _SPECTRUM_JIT_CACHE:
 
-        def _single_wl(wl: jax.Array, eps_gr: jax.Array) -> Tuple[jax.Array, jax.Array]:
+        def _single_wl(wl: jax.Array, eps_gr: jax.Array) -> tuple[jax.Array, jax.Array]:
             in_plane_k = fmmax.plane_wave_in_plane_wavevector(
                 wavelength=wl,
                 polar_angle=jnp.asarray(polar_angle_rad, dtype=jnp.float64),
@@ -201,7 +200,7 @@ def verify_autodiff_gradient(
     spec: CanonicalGratingSpec = CANONICAL_GRATING,
     smooth_beta: float = 150.0,
     fd_eps: float = 1e-5,
-) -> Dict[str, object]:
+) -> dict[str, object]:
     """Verify JAX reverse-mode gradient of T(w1, w2) against central finite differences."""
     lattice, expansion = make_1d_grating_lattice_and_expansion(
         period_x=spec.period_x,

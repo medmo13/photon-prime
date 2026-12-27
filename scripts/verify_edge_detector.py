@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 from photon_prime.benchmarks.meep_edge_imaging import reconstruct_fdtd_image
-from photon_prime.config import CanonicalGratingSpec, MEEP_PYTHON, RESULTS_DIR, ROOT_DIR
+from photon_prime.config import MEEP_PYTHON, RESULTS_DIR, ROOT_DIR, CanonicalGratingSpec
 from photon_prime.gpu.multilayer_rcwa import (
     build_multibar_trapezoid_eps_layers,
     solve_multilayer_t0_angles,
@@ -175,8 +175,8 @@ def verify_meep_refocusing_and_fresnel() -> None:
             _run_edge_meep_subproc, "air_ref", "phase_cell",
             vdir / "air_ph.json", vdir / "air_ph.npz", 40, 24, 10.0, 18.0,
         )
-        r_air_amp = f_air_amp.result()
-        r_air_ph = f_air_ph.result()
+        f_air_amp.result()
+        f_air_ph.result()
 
     # Reuse saved FluxData & inc_flux from air_amp.npz on sub_ref
     r_sub_amp = _run_edge_meep_subproc(

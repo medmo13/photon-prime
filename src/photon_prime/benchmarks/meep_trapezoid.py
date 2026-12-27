@@ -6,8 +6,8 @@ import argparse
 import json
 import math
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import List, Sequence, Tuple
 
 import meep as mp
 import numpy as np
@@ -45,7 +45,7 @@ def _make_trapezoid_prism(
 def run_meep_trapezoid_grating(
     period_x: float,
     thickness: float,
-    bars_top_bot: Sequence[Tuple[float, float, float]],
+    bars_top_bot: Sequence[tuple[float, float, float]],
     n_si: float,
     n_sub: float,
     wl_min: float,
@@ -121,7 +121,7 @@ def run_meep_trapezoid_grating(
     # 2. Substrate + replicated continuous trapezoids
     sub_height = y_top - y_slab_max
     sub_center_y = y_slab_max + 0.5 * sub_height
-    geometry: List[mp.GeometricObject] = [
+    geometry: list[mp.GeometricObject] = [
         mp.Block(
             center=mp.Vector3(0.0, sub_center_y),
             size=mp.Vector3(mp.inf, sub_height, mp.inf),
@@ -193,18 +193,18 @@ def run_meep_trapezoid_grating(
 
 
 def _compute_top_bot_widths(
-    bars_nom: Sequence[Tuple[float, float]],
+    bars_nom: Sequence[tuple[float, float]],
     thickness: float,
     theta_sw_deg: float,
     cd_bias_um: float,
     anchor: str,
-) -> List[Tuple[float, float, float]]:
+) -> list[tuple[float, float, float]]:
     cot_theta = (
         0.0
         if abs(theta_sw_deg - 90.0) < 1e-12
         else 1.0 / math.tan(math.radians(theta_sw_deg))
     )
-    out: List[Tuple[float, float, float]] = []
+    out: list[tuple[float, float, float]] = []
     for xc, w_nom in bars_nom:
         if anchor == "top":
             w_top = w_nom + cd_bias_um
@@ -242,14 +242,14 @@ def main() -> None:
     if args.bars_json is not None:
         raw = json.loads(args.bars_json.read_text())
         if isinstance(raw, dict) and "bars_top_bot" in raw:
-            bars_tb = [tuple(map(float, item)) for item in raw["bars_top_bot"]]
+            bars_tb = [(float(item[0]), float(item[1]), float(item[2])) for item in raw["bars_top_bot"]]
         elif isinstance(raw, dict) and "bars" in raw:
-            bars_nom = [tuple(map(float, item)) for item in raw["bars"]]
+            bars_nom = [(float(item[0]), float(item[1])) for item in raw["bars"]]
             bars_tb = _compute_top_bot_widths(
                 bars_nom, args.thickness, args.theta_sw, args.cd_bias, args.anchor
             )
         else:
-            bars_tb = [tuple(map(float, item)) for item in raw]
+            bars_tb = [(float(item[0]), float(item[1]), float(item[2])) for item in raw]
     else:
         bars_nom = [(0.25 * args.period_x, args.w1), (0.75 * args.period_x, args.w2)]
         bars_tb = _compute_top_bot_widths(

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, Tuple
-
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -83,7 +81,7 @@ def _solve_single_wl_eigh(
     polar_angle_rad: float,
     real_dtype: jnp.dtype,
     complex_dtype: jnp.dtype,
-) -> Tuple[jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array]:
     """Solve 1D TE grating R and T via Hermitian eigendecomposition."""
     n_harm = 2 * max_order + 1
     orders = jnp.arange(-max_order, max_order + 1, dtype=real_dtype)
@@ -141,7 +139,7 @@ def solve_spectrum_eigh(
     polar_angle_rad: float = 0.0,
     dtype: str = "float64",
     smooth_beta: float | None = None,
-) -> Dict[str, np.ndarray | int]:
+) -> dict[str, np.ndarray | int | str]:
     """Compute TE spectrum using 1D Hermitian eigh solver in float64 or float32."""
     real_dtype = jnp.float64 if dtype == "float64" else jnp.float32
     complex_dtype = jnp.complex128 if dtype == "float64" else jnp.complex64
@@ -197,7 +195,7 @@ def transmittance_eigh(
     max_order: int = 24,
     smooth_beta: float | None = 150.0,
     dtype: str = "float64",
-) -> Tuple[float, np.ndarray]:
+) -> tuple[float, np.ndarray]:
     """Return differentiable transmittance T and gradient dT/d(w1, w2) for 1D eigh."""
     real_dtype = jnp.float64 if dtype == "float64" else jnp.float32
     complex_dtype = jnp.complex128 if dtype == "float64" else jnp.complex64

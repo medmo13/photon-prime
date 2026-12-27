@@ -16,7 +16,8 @@ Implements:
 from __future__ import annotations
 
 import math
-from typing import Callable, Dict, List, Literal, Sequence, Tuple
+from collections.abc import Callable, Sequence
+from typing import Literal
 
 import numpy as np
 import torch
@@ -31,7 +32,6 @@ from photon_prime.gpu.rcwa_torch_gpu import (
     _sqrt_radiation_branch_torch,
 )
 
-
 AnchorMode = Literal["top", "mid"]
 
 
@@ -39,7 +39,7 @@ class _SafeEighFn(torch.autograd.Function):
     """Hermitian eigendecomposition with Lorentzian-regularized degeneracy backward."""
 
     @staticmethod
-    def forward(ctx, a: torch.Tensor, eps: float = 1e-24) -> Tuple[torch.Tensor, torch.Tensor]:
+    def forward(ctx, a: torch.Tensor, eps: float = 1e-24) -> tuple[torch.Tensor, torch.Tensor]:
         evals, vecs = torch.linalg.eigh(a)
         ctx.save_for_backward(evals, vecs)
         ctx.eps = eps
@@ -66,7 +66,7 @@ class _SafeEighFn(torch.autograd.Function):
         return grad_a, None
 
 
-def safe_eigh(a: torch.Tensor, eps: float = 1e-24) -> Tuple[torch.Tensor, torch.Tensor]:
+def safe_eigh(a: torch.Tensor, eps: float = 1e-24) -> tuple[torch.Tensor, torch.Tensor]:
     """Differentiable ``torch.linalg.eigh`` safe at exact eigenvalue degeneracies."""
     if not torch.is_grad_enabled() or not a.requires_grad:
         return torch.linalg.eigh(a)
@@ -110,7 +110,7 @@ def _edge_dilation_by_layer(
 
 
 def build_multibar_trapezoid_eps_layers(
-    bars: Sequence[Tuple[float | torch.Tensor, float | torch.Tensor]],
+    bars: Sequence[tuple[float | torch.Tensor, float | torch.Tensor]],
     theta_sw_deg: float = 90.0,
     cd_bias_um: float = 0.0,
     n_layers: int = 16,
@@ -120,7 +120,7 @@ def build_multibar_trapezoid_eps_layers(
     nx: int | None = None,
     device: torch.device | str = "cuda",
     real_dtype: torch.dtype = torch.float64,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Build exact staircase ``(L, nx)`` and ``(L, N, N)`` Toeplitz permittivity for slanted bars."""
     dev = torch.device(device)
     complex_dtype = torch.complex128 if real_dtype == torch.float64 else torch.complex64
@@ -176,7 +176,7 @@ def build_trapezoid_dimer_eps_layers(
     nx: int | None = None,
     device: torch.device | str = "cuda",
     real_dtype: torch.dtype = torch.float64,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Convenience wrapper building exact slanted trapezoidal canonical dimer layers."""
     bars = [
         (spec.x1_frac * spec.period_x, w1),
@@ -223,7 +223,7 @@ def ssp_1d_slanted_layers(
     ssp_pixel_width: float = 1.0,
     beta_pre: float = 1.0,
     beta_proj: float | None = None,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Differentiable 1D Subpixel-Smoothed Projection (SSP) with slanted sidewall extrusion.
 
     1. Projects ``rho0 = sigmoid(beta_pre * latent_u)`` through a periodic 1D conic
@@ -283,7 +283,7 @@ def extract_bars_from_rho(
     rho_tilde: np.ndarray | torch.Tensor,
     eta: float = 0.5,
     period_x: float = 0.90,
-) -> Dict[str, object]:
+) -> dict[str, object]:
     """Extract exact subpixel-interpolated periodic silicon bars ``[(x_center, width), ...]``."""
     rho = (
         rho_tilde.detach().cpu().numpy()
@@ -300,7 +300,7 @@ def extract_bars_from_rho(
     if np.all(val < 0.0):
         return {"bars": [], "min_bar_um": 0.0, "min_gap_um": period_x}
 
-    crossings: List[Tuple[float, int]] = []  # (x_pos, +1 rising / -1 falling)
+    crossings: list[tuple[float, int]] = []  # (x_pos, +1 rising / -1 falling)
     for i in range(nx):
         j = (i + 1) % nx
         v0, v1 = val[i], val[j]
@@ -314,8 +314,8 @@ def extract_bars_from_rho(
     first_rise = next((k for k, (_, sgn) in enumerate(crossings) if sgn == 1), 0)
     crossings = crossings[first_rise:] + crossings[:first_rise]
 
-    bars: List[Tuple[float, float]] = []
-    gaps: List[float] = []
+    bars: list[tuple[float, float]] = []
+    gaps: list[float] = []
     n_c = len(crossings)
     for k in range(0, n_c - 1, 2):
         x_lo, s_lo = crossings[k]
@@ -347,7 +347,7 @@ def _slice_s_from_eig_chunked(
     hermitian: bool = True,
     chunk_elems: int = 450_000,
     a_flat_override: torch.Tensor | None = None,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Compute uniform-reference ``y0`` Rumpf slice S-matrices in memory-safe chunks."""
     bsz, n_harm = kx_norm.shape
     if eps_layers is not None:
@@ -364,8 +364,8 @@ def _slice_s_from_eig_chunked(
     chunk = max(1, chunk_elems // max(1, n_harm * n_harm))
     diag_kx = (kx_norm**2).to(complex_dtype)
 
-    s11_list: List[torch.Tensor] = []
-    s21_list: List[torch.Tensor] = []
+    s11_list: list[torch.Tensor] = []
+    s21_list: list[torch.Tensor] = []
     eye_1 = torch.eye(n_harm, dtype=complex_dtype, device=device).unsqueeze(0)
 
     for start in range(0, m_tot, chunk):
@@ -377,6 +377,7 @@ def _slice_s_from_eig_chunked(
         if eps_layers is not None:
             a_c = eps_layers[l_idx] - torch.diag_embed(diag_kx[b_idx])
         else:
+            assert a_flat_override is not None
             a_c = a_flat_override[start:end]
 
         y0_c = y0[b_idx]
@@ -429,7 +430,7 @@ def _slice_s_from_modefree_chunked(
     poly_degree: int = 8,
     chunk_elems: int = 1_000_000,
     a_flat_override: torch.Tensor | None = None,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Compute thin-slice Mode-Free S-matrices in memory-safe chunks without full ``A``."""
     bsz, n_harm = kx_norm.shape
     if eps_layers is not None:
@@ -458,6 +459,7 @@ def _slice_s_from_modefree_chunked(
         if eps_layers is not None:
             a_c = eps_layers[l_idx] - torch.diag_embed(diag_kx[b_idx])
         else:
+            assert a_flat_override is not None
             a_c = a_flat_override[start:end]
 
         y0_c = y0[b_idx]
@@ -515,12 +517,12 @@ def _slice_s_from_modefree_chunked(
 
 
 def _redheffer_star_chunked(
-    Sa: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
-    Sb: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     chunk_elems: int = 1_200_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Chunked batched Redheffer star product keeping GPU VRAM bounded."""
     m_tot, n, _ = Sa[0].shape
     chunk = max(1, chunk_elems // max(1, n * n))
@@ -530,8 +532,8 @@ def _redheffer_star_chunked(
     o11, o12, o21, o22 = [], [], [], []
     for start in range(0, m_tot, chunk):
         end = min(start + chunk, m_tot)
-        sa_c = tuple(t[start:end] for t in Sa)
-        sb_c = tuple(t[start:end] for t in Sb)
+        sa_c = (Sa[0][start:end], Sa[1][start:end], Sa[2][start:end], Sa[3][start:end])
+        sb_c = (Sb[0][start:end], Sb[1][start:end], Sb[2][start:end], Sb[3][start:end])
         sp = _redheffer_star_batched(sa_c, sb_c, mm_fn=mm_fn, solve_fn=solve_fn)
         o11.append(sp[0])
         o12.append(sp[1])
@@ -546,35 +548,60 @@ def _redheffer_star_chunked(
 
 
 def _redheffer_tree_reduce(
-    S_layers: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    S_layers: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     bsz: int,
     n_layers: int,
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     chunk_elems: int = 1_200_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Reduce ``(B*L, N, N)`` slice S-matrices to ``(B, N, N)`` via binary tree."""
     n = S_layers[0].shape[-1]
-    cur = tuple(t.reshape(bsz, n_layers, n, n) for t in S_layers)
+    cur: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+        S_layers[0].reshape(bsz, n_layers, n, n),
+        S_layers[1].reshape(bsz, n_layers, n, n),
+        S_layers[2].reshape(bsz, n_layers, n, n),
+        S_layers[3].reshape(bsz, n_layers, n, n),
+    )
     cur_l = n_layers
 
     while cur_l > 1:
         n_pairs = cur_l // 2
-        sa = tuple(t[:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n) for t in cur)
-        sb = tuple(t[:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n) for t in cur)
+        sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            cur[0][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[1][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[2][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[3][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+        )
+        sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            cur[0][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[1][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[2][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[3][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+        )
         sp = _redheffer_star_chunked(sa, sb, mm_fn=mm_fn, solve_fn=solve_fn, chunk_elems=chunk_elems)
-        sp_4d = tuple(t.reshape(bsz, n_pairs, n, n) for t in sp)
+        sp_4d: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            sp[0].reshape(bsz, n_pairs, n, n),
+            sp[1].reshape(bsz, n_pairs, n, n),
+            sp[2].reshape(bsz, n_pairs, n, n),
+            sp[3].reshape(bsz, n_pairs, n, n),
+        )
         if cur_l % 2 == 1:
-            cur = tuple(torch.cat([p, orig[:, -1:]], dim=1) for p, orig in zip(sp_4d, cur))
+            cur = (
+                torch.cat([sp_4d[0], cur[0][:, -1:]], dim=1),
+                torch.cat([sp_4d[1], cur[1][:, -1:]], dim=1),
+                torch.cat([sp_4d[2], cur[2][:, -1:]], dim=1),
+                torch.cat([sp_4d[3], cur[3][:, -1:]], dim=1),
+            )
         else:
             cur = sp_4d
         cur_l = cur[0].shape[1]
 
-    return tuple(t.squeeze(1) for t in cur)
+    return cur[0].squeeze(1), cur[1].squeeze(1), cur[2].squeeze(1), cur[3].squeeze(1)
 
 
 def _stitch_and_extract_complex_rt0(
-    S_slab: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    S_slab: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     kx_norm: torch.Tensor,
     y0: torch.Tensor,
     n_air: float,
@@ -582,7 +609,7 @@ def _stitch_and_extract_complex_rt0(
     center_idx: int,
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Attach air/substrate half-spaces and extract ``(r0, t0, R_tot, T_tot)``."""
     real_dtype = kx_norm.dtype
     complex_dtype = S_slab[0].dtype
@@ -616,7 +643,7 @@ def _stitch_and_extract_complex_rt0(
 
 
 def _stitch_and_extract_rt(
-    S_slab: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    S_slab: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     kx_norm: torch.Tensor,
     y0: torch.Tensor,
     n_air: float,
@@ -624,7 +651,7 @@ def _stitch_and_extract_rt(
     center_idx: int,
     mm_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
     solve_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Attach air/substrate uniform half-spaces and extract total ``(R, T)``."""
     _r0, _t0, R_tot, T_tot = _stitch_and_extract_complex_rt0(
         S_slab, kx_norm, y0, n_air, n_sub, center_idx, mm_fn, solve_fn
@@ -640,7 +667,7 @@ def _build_multilayer_wave_kinematics(
     device: torch.device,
     real_dtype: torch.dtype,
     complex_dtype: torch.dtype,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Return ``(k0 (B,), kx_norm (B, N), y0 (B, N))``."""
     wl_t = (
         wavelengths.to(device=device, dtype=real_dtype)
@@ -663,7 +690,7 @@ def solve_multilayer_eigh(
     spec: CanonicalGratingSpec = CANONICAL_GRATING,
     polar_angle_rad: float = 0.0,
     chunk_elems: int = 450_000,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Solve multi-layer 1D TE grating ``(R, T)`` via batched ``safe_eigh`` + Redheffer tree."""
     n_layers, n_harm, _ = eps_toeplitz_layers.shape
     max_order = (n_harm - 1) // 2
@@ -701,7 +728,7 @@ def solve_multilayer_eigh_batched_corners(
     spec: CanonicalGratingSpec = CANONICAL_GRATING,
     polar_angle_rad: float = 0.0,
     chunk_elems: int = 500_000,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Solve ``C`` process corners ``(C, L, N, N)`` across ``B`` wavelengths in one batched pass."""
     n_corners, n_layers, n_harm, _ = eps_c_l_n_n.shape
     max_order = (n_harm - 1) // 2
@@ -722,8 +749,8 @@ def solve_multilayer_eigh_batched_corners(
     eye_1 = torch.eye(n_harm, dtype=complex_dtype, device=device).unsqueeze(0)
     k0_d = k0 * d_layer
 
-    s11_list: List[torch.Tensor] = []
-    s21_list: List[torch.Tensor] = []
+    s11_list: list[torch.Tensor] = []
+    s21_list: list[torch.Tensor] = []
     for start in range(0, m_tot, chunk):
         end = min(start + chunk, m_tot)
         idx = torch.arange(start, end, device=device)
@@ -790,7 +817,7 @@ def solve_multilayer_modefree(
     num_refine: int = 3,
     n_sub_doublings: int | None = None,
     chunk_elems: int = 1_000_000,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Solve multi-layer 1D TE grating ``(R, T)`` via thin-slice Mode-Free + Redheffer tree."""
     device, real_dtype, complex_dtype, mm_fn, solve_fn = _get_backend_config(
         mode, num_slices=num_slices, num_refine=num_refine
@@ -839,7 +866,7 @@ def _build_multilayer_angle_kinematics(
     device: torch.device,
     real_dtype: torch.dtype,
     complex_dtype: torch.dtype,
-) -> Tuple[float, torch.Tensor, torch.Tensor]:
+) -> tuple[float, torch.Tensor, torch.Tensor]:
     """Return ``(k0_scalar, kx_norm (NA, N), y0 (NA, N))`` across incidence angles."""
     st = (
         sin_thetas.to(device=device, dtype=real_dtype)
@@ -859,7 +886,7 @@ def solve_multilayer_t0_angles(
     sin_thetas: np.ndarray | torch.Tensor,
     spec: CanonicalGratingSpec = CANONICAL_GRATING,
     chunk_elems: int = 450_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Solve complex zeroth-order angular transfer ``(r0, t0, R_tot, T_tot)`` via ``safe_eigh``."""
     n_layers, n_harm, _ = eps_toeplitz_layers.shape
     max_order = (n_harm - 1) // 2
@@ -896,7 +923,7 @@ def solve_multilayer_t0_angles_batched_corners(
     sin_thetas: np.ndarray | torch.Tensor,
     spec: CanonicalGratingSpec = CANONICAL_GRATING,
     chunk_elems: int = 500_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Evaluate ``(r0, t0, R_tot, T_tot)`` of shape ``(C, NA)`` over ``C`` process corners."""
     n_corners = eps_c_l_n_n.shape[0]
     r0_l, t0_l, R_l, T_l = [], [], [], []
@@ -930,7 +957,7 @@ def solve_multilayer_t0_angles_modefree(
     num_refine: int = 3,
     n_sub_doublings: int | None = None,
     chunk_elems: int = 1_000_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Solve complex angular transfer ``(r0, t0, R_tot, T_tot)`` via Mode-Free / Ozaki RCWA."""
     device, real_dtype, complex_dtype, mm_fn, solve_fn = _get_backend_config(
         mode, num_slices=num_slices, num_refine=num_refine
@@ -979,7 +1006,7 @@ def make_synthetic_2d_multilayer_inputs(
     real_dtype: torch.dtype,
     complex_dtype: torch.dtype,
     seed: int = 42,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Construct ``L``-layer 2D-scale passive tapered stack ``(eps_layers, kx_norm, k0, y0)``."""
     gen = torch.Generator(device="cpu").manual_seed(seed)
     idx = torch.arange(n_dim, dtype=torch.float64)
@@ -1022,7 +1049,7 @@ def solve_multilayer_synthetic_2d(
     num_refine: int = 3,
     n_sub_doublings: int | None = None,
     chunk_elems: int = 1_000_000,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Benchmark ``L``-layer 2D-scale stack across ``eigh``, non-Hermitian ``eig``, and ``modefree``."""
     bsz = k0.shape[0]
     n_layers, n_dim, _ = eps_layers.shape

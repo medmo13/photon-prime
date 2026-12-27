@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Dict, Tuple
 
 import torch
 
 from photon_prime.vector3d.materials import eps_sio2_sellmeier
 from photon_prime.vector3d.rcwa_3d import (
     Metasurface3DSpec,
+    VectorFormulation,
     _compute_layer_s_modefree,
     _interface_gap_to_medium_s,
     _redheffer_star_batched,
     _sp_inplane_basis,
     build_layer_pq_matrices,
-    generate_circular_orders,
 )
 
 
@@ -45,8 +44,8 @@ def compute_3d_fields_and_multipoles(
     kx0_norm: float = 0.0,
     ky0_norm: float = 0.0,
     pol: str = "s",
-    spec: Metasurface3DSpec = Metasurface3DSpec(),
-    formulation: str = "normal",
+    spec: Metasurface3DSpec | None = None,
+    formulation: VectorFormulation = "normal",
     nx_layers: torch.Tensor | None = None,
     ny_layers: torch.Tensor | None = None,
     eps_sup: float | None = None,
@@ -54,6 +53,8 @@ def compute_3d_fields_and_multipoles(
     eps_bg: float = 1.0,
 ) -> MultipoleBreakdown3D:
     """Compute interior 3D (x, y, z_l) E-fields and Cartesian multipoles for single (wl, k_par)."""
+    if spec is None:
+        spec = Metasurface3DSpec()
     dev = eps_layers.device
     real_dtype = torch.float64
     complex_dtype = torch.complex128
@@ -103,18 +104,24 @@ def compute_3d_fields_and_multipoles(
     S_bot, V_sub, kz_sub = _interface_gap_to_medium_s(eps_sub_t, kx_g, ky_g, y0, "bottom", mm_fn, solve_fn)
 
     # Chain 2*L half-slices: top -> [L0a, L0b, L1a, L1b, ...] -> bot
-    half_list = [tuple(t[l : l + 1] for t in S_half) for l in range(nl) for _ in range(2)]
-    all_S = [S_top] + half_list + [S_bot]
+    half_list: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = [
+        (S_half[0][l : l + 1], S_half[1][l : l + 1], S_half[2][l : l + 1], S_half[3][l : l + 1])
+        for l in range(nl)
+        for _ in range(2)
+    ]
+    all_S: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = [S_top] + half_list + [S_bot]
     n_seg = len(all_S)
 
-    pref = [all_S[0]]
+    pref: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = [all_S[0]]
     for idx in range(1, n_seg):
         pref.append(_redheffer_star_batched(pref[-1], all_S[idx], mm_fn, solve_fn))
 
-    suff = [None] * n_seg
+    suff: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None] = [None] * n_seg
     suff[-1] = all_S[-1]
     for idx in range(n_seg - 2, -1, -1):
-        suff[idx] = _redheffer_star_batched(all_S[idx], suff[idx + 1], mm_fn, solve_fn)
+        nxt = suff[idx + 1]
+        assert nxt is not None
+        suff[idx] = _redheffer_star_batched(all_S[idx], nxt, mm_fn, solve_fn)
 
     e_s_in, e_p_in = _sp_inplane_basis(kx_g[:, 0], ky_g[:, 0], kz_sup[:, 0], eps_sup_t)
     c_in = torch.zeros((1, n2, 1), dtype=complex_dtype, device=dev)
@@ -152,6 +159,7 @@ def compute_3d_fields_and_multipoles(
         kp = 1 + 2 * l_idx
         sp = pref[kp]
         sf = suff[kp + 1]
+        assert sf is not None
         # c+ = (I - sp12 * sf21)^{-1} sp11 c_in, c- = sf21 c+
         c_p = solve_fn(eye_n2 - torch.bmm(sp[1], sf[2]), torch.bmm(sp[0], c_in))
         c_m = torch.bmm(sf[2], c_p)

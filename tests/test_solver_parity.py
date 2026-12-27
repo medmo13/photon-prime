@@ -8,11 +8,11 @@ import sys
 
 import numpy as np
 
-from photon_prime.config import CANONICAL_GRATING, RESULTS_DIR, ROOT_DIR
 from photon_prime.benchmarks.fmmax_grating import (
     solve_grating_spectrum,
     verify_autodiff_gradient,
 )
+from photon_prime.config import CANONICAL_GRATING, RESULTS_DIR, ROOT_DIR
 
 
 def _load_or_run_parity_metrics() -> dict:

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  qa:
+    name: Ruff & Pyright (src)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Ruff lint check
+        run: uvx ruff check src tests scripts
+      - name: Pyright basic type check (src)
+        run: uvx pyright src
+
+  test-1d-jax:
+    name: 1D JAX / fmmax Tests (CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install locked environment
+        run: uv sync --frozen --no-dev
+      - name: Run 1D solver and parity tests
+        run: uv run --no-sync pytest tests/test_1d_solvers.py tests/test_solver_parity.py -v
+
+  test-3d-cpu:
+    name: 3D Vector RCWA Tests (CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch and scientific deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy scipy pytest
+      - name: Run 3D vector physics tests (CUDA-only tests skip cleanly)
+        env:
+          PYTHONPATH: src
+        run: pytest tests/test_vector3d.py -v

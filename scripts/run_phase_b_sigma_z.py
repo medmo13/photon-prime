@@ -21,9 +21,9 @@ import json
 import math
 import time
 from pathlib import Path
-from typing import Dict, List
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -110,7 +110,7 @@ def feshbach_coupling_ratio(
     return h_odd / max(h_even, 1e-30)
 
 
-def extract_jones_metrics(res) -> Dict[str, float]:
+def extract_jones_metrics(res) -> dict[str, float]:
     Jt = res.J_t[0]
     Jr = res.J_r[0]
     return {
@@ -136,7 +136,7 @@ def extract_multipoles(
     ky0: float,
     spec: Metasurface3DSpec,
     pol: str = "s",
-) -> Dict[str, float]:
+) -> dict[str, float]:
     mp = compute_3d_fields_and_multipoles(
         eps_l,
         wavelength_um=wl_um,
@@ -311,26 +311,26 @@ def main() -> None:
         f"(backend={backend}, propagator=ps16, M={max_order}, L={n_layers})"
     )
 
-    map_abs_t_sp: List[List[float]] = []
-    map_abs_t_ps: List[List[float]] = []
-    map_abs_t_ss: List[List[float]] = []
-    map_abs_t_pp: List[List[float]] = []
-    map_energy_err: List[List[float]] = []
+    map_abs_t_sp: list[list[float]] = []
+    map_abs_t_ps: list[list[float]] = []
+    map_abs_t_ss: list[list[float]] = []
+    map_abs_t_pp: list[list[float]] = []
+    map_energy_err: list[list[float]] = []
 
-    at_155: List[dict] = []
-    at_peak: List[dict] = []
+    at_155: list[dict] = []
+    at_peak: list[dict] = []
     max_energy_err_global = 0.0
 
     for ti, theta_sw in enumerate(thetas):
         t_ang = time.perf_counter()
-        row_t_sp: List[float] = []
-        row_t_ps: List[float] = []
-        row_t_ss: List[float] = []
-        row_t_pp: List[float] = []
-        row_err: List[float] = []
-        row_full: List[dict] = []
+        row_t_sp: list[float] = []
+        row_t_ps: list[float] = []
+        row_t_ss: list[float] = []
+        row_t_pp: list[float] = []
+        row_err: list[float] = []
+        row_full: list[dict] = []
 
-        for wi, wl in enumerate(wls):
+        for _wi, wl in enumerate(wls):
             eps_l, nxl, nyl = build_slanted_stack(latent, theta_sw, wl, spec, nl=n_layers)
             res = solve_3d_multilayer(
                 eps_l,
@@ -397,11 +397,11 @@ def main() -> None:
 
     # Oxide-clad sigma_z asymmetry |r_up - r_down| for 90, 82, 75 deg
     print("\n[Phase B] Computing oxide-clad sigma_z asymmetry |r_up - r_down| (eps_sup = eps_sub = eps_SiO2)")
-    oxide_clad: Dict[str, dict] = {}
+    oxide_clad: dict[str, dict] = {}
     for theta_ox in [90.0, 82.0, 75.0]:
-        diff_ss_list: List[float] = []
-        diff_sp_list: List[float] = []
-        diff_pp_list: List[float] = []
+        diff_ss_list: list[float] = []
+        diff_sp_list: list[float] = []
+        diff_pp_list: list[float] = []
         ox_err_max = 0.0
         for wl in wls:
             eps_l, nxl, nyl = build_slanted_stack(latent, theta_ox, wl, spec, nl=n_layers)

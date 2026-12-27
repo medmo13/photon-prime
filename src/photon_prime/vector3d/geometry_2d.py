@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import math
-from typing import Literal, Tuple
+from typing import Literal
 
 import torch
 
-from photon_prime.vector3d.materials import eps_si_sellmeier, eps_sio2_sellmeier
+from photon_prime.vector3d.materials import eps_si_sellmeier
 from photon_prime.vector3d.rcwa_3d import Metasurface3DSpec
-
 
 AnchorMode = Literal["top", "mid"]
 
@@ -87,7 +86,7 @@ def compute_smooth_unit_normals(
     period_x: float,
     period_y: float,
     eps_grad: float = 1e-6,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Compute central-difference periodic spatial gradient norm and smooth unit normal ``(nx, ny)``."""
     nx, ny = rho_tilde.shape[-2], rho_tilde.shape[-1]
     dx = period_x / float(nx)
@@ -109,19 +108,21 @@ def ssp_2d_slanted_layers(
     n_layers: int = 8,
     filter_radius_um: float = 0.065,
     anchor: AnchorMode = "top",
-    spec: Metasurface3DSpec = Metasurface3DSpec(),
+    spec: Metasurface3DSpec | None = None,
     eps_si: float | torch.Tensor = 3.4757**2,
     eps_hole: float | torch.Tensor = 1.0,
     beta_pre: float = 2.0,
     beta_proj: float | None = None,
     c4v: bool = True,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Differentiable 2D SSP generating exact multi-slice slanted permittivity and unit normals.
 
     Returns:
         ``(rho_tilde (Nx, Ny), eps_layers (L, Nx, Ny), nx_layers (L, Nx, Ny), ny_layers (L, Nx, Ny))``
     """
     dev = latent_u.device
+    if spec is None:
+        spec = Metasurface3DSpec()
     real_dtype = latent_u.dtype
     nx, ny = latent_u.shape[-2], latent_u.shape[-1]
     dx = spec.period_x / float(nx)
@@ -166,21 +167,23 @@ def build_conical_hole_layers(
     cd_bias_um: float = 0.0,
     n_layers: int = 8,
     anchor: AnchorMode = "top",
-    spec: Metasurface3DSpec = Metasurface3DSpec(),
+    spec: Metasurface3DSpec | None = None,
     wl_um: float = 1.55,
     kappa_si: float | None = None,
     eps_hole: float = 1.0,
-    offset_xy: Tuple[float, float] = (0.0, 0.0),
+    offset_xy: tuple[float, float] = (0.0, 0.0),
     device: torch.device | str = "cpu",
     real_dtype: torch.dtype = torch.float64,
     smooth_pix: float = 0.5,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Construct analytical slanted conical air hole (or tapered Si frustum) inside c-Si slab.
 
     Wait convention: hole radius **shrinks** toward bottom when Si sidewalls flare outward at
     ``theta_sw_deg < 90``! That is, Si dilation ``+delta_l`` decreases hole radius by ``delta_l``.
     Returns ``(eps_layers, nx_layers, ny_layers, eps_si, r_layers_um)``.
     """
+    if spec is None:
+        spec = Metasurface3DSpec()
     nx, ny = spec.grid_nx, spec.grid_ny
     dx = spec.period_x / float(nx)
     dy = spec.period_y / float(ny)
@@ -223,7 +226,7 @@ def build_frustum_pillar_layers(
     cd_bias_um: float = 0.0,
     n_layers: int = 8,
     anchor: AnchorMode = "top",
-    spec: Metasurface3DSpec = Metasurface3DSpec(),
+    spec: Metasurface3DSpec | None = None,
     wl_um: float = 1.55,
     kappa_si: float | None = None,
     eps_clad: float = 1.0,
@@ -231,8 +234,10 @@ def build_frustum_pillar_layers(
     device: torch.device | str = "cpu",
     real_dtype: torch.dtype = torch.float64,
     smooth_pix: float = 0.5,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Construct analytical tapered Si frustum pillar (width expands toward substrate)."""
+    if spec is None:
+        spec = Metasurface3DSpec()
     nx, ny = spec.grid_nx, spec.grid_ny
     dx = spec.period_x / float(nx)
     dy = spec.period_y / float(ny)

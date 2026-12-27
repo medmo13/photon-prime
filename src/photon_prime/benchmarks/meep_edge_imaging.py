@@ -7,8 +7,9 @@ import cmath
 import json
 import math
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Literal, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -46,7 +47,7 @@ def run_meep_edge_imaging(
     n_cells: int = 80,
     period_x: float = 0.965,
     thickness: float = 0.220,
-    bars_top_bot: Sequence[Tuple[float, float, float]] = ((0.4825, 0.272, 0.272),),
+    bars_top_bot: Sequence[tuple[float, float, float]] = ((0.4825, 0.272, 0.272),),
     n_si: float = 3.476,
     n_sub: float = 1.444,
     wl0_um: float = 1.550,
@@ -61,9 +62,10 @@ def run_meep_edge_imaging(
     air_ref_npz: Path | None = None,
     save_nearfield: bool = False,
     out_npz: Path | None = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run narrowband finite-aperture 2D TE FDTD real-space imaging through a slanted metasurface."""
     import meep as mp
+
     from photon_prime.benchmarks.meep_trapezoid import _make_trapezoid_prism
 
     mp.verbosity(0)
@@ -187,8 +189,8 @@ def run_meep_edge_imaging(
                 out_npz.parent.mkdir(parents=True, exist_ok=True)
                 np.savez_compressed(
                     out_npz,
-                    ez_real=ez_arr.real.astype(np.float64),
-                    ez_imag=ez_arr.imag.astype(np.float64),
+                    ez_real=np.real(ez_arr).astype(np.float64),
+                    ez_imag=np.imag(ez_arr).astype(np.float64),
                     x_um=x_um,
                     d_air=np.float64(d_air),
                     d_sub=np.float64(d_sub),
@@ -210,7 +212,7 @@ def run_meep_edge_imaging(
     # 2. Semi-infinite SiO2 substrate (+ finite slanted-trapezoid Si array when mode == "device")
     sub_height = y_top - y_slab_max
     sub_center_y = y_slab_max + 0.5 * sub_height
-    geometry: List[mp.GeometricObject] = [
+    geometry: list[mp.GeometricObject] = [
         mp.Block(
             center=mp.Vector3(0.0, sub_center_y),
             size=mp.Vector3(mp.inf, sub_height, mp.inf),
@@ -281,7 +283,7 @@ def run_meep_edge_imaging(
     ez_arr = np.asarray(sim.get_dft_array(dft_line, mp.Ez, 0))
     x_um = np.linspace(-x_mon, x_mon, len(ez_arr), dtype=np.float64)
 
-    extra_arrays: Dict[str, Any] = {}
+    extra_arrays: dict[str, Any] = {}
     if dft_nf is not None and nf_vol is not None:
         nf_ez = np.asarray(sim.get_dft_array(dft_nf, mp.Ez, 0))
         nf_eps = np.asarray(sim.get_array(vol=nf_vol, component=mp.Dielectric), dtype=np.float32)
@@ -294,8 +296,8 @@ def run_meep_edge_imaging(
         out_npz.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(
             out_npz,
-            ez_real=ez_arr.real.astype(np.float64),
-            ez_imag=ez_arr.imag.astype(np.float64),
+            ez_real=np.real(ez_arr).astype(np.float64),
+            ez_imag=np.imag(ez_arr).astype(np.float64),
             x_um=x_um,
             d_air=np.float64(d_air),
             d_sub=np.float64(d_sub),
@@ -351,7 +353,7 @@ def reconstruct_fdtd_image(
     na_max: float = 0.140,
     n_air: float = 1.000,
     norm_half_width_um: float = 6.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Refocus DFT line monitors back to object plane, enforce NA pupil, and power-normalize."""
     dev = np.load(dev_npz_path)
     air = np.load(air_npz_path)
@@ -414,13 +416,13 @@ def apply_bloch_rcwa_to_field(
     t0_complex: np.ndarray,
     wl0_um: float = 1.550,
     na_max: float = 0.140,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Propagate reconstructed incident field through Bloch-RCWA transfer function ``t0(|NA|)``."""
     dx = float(x_um[1] - x_um[0])
     na_x = (wl0_um) * np.fft.fftfreq(len(x_um), d=dx)
     abs_na = np.abs(na_x)
-    h_re = np.interp(np.minimum(abs_na, sin_thetas[-1]), sin_thetas, t0_complex.real)
-    h_im = np.interp(np.minimum(abs_na, sin_thetas[-1]), sin_thetas, t0_complex.imag)
+    h_re = np.interp(np.minimum(abs_na, sin_thetas[-1]), sin_thetas, np.real(t0_complex))
+    h_im = np.interp(np.minimum(abs_na, sin_thetas[-1]), sin_thetas, np.imag(t0_complex))
     h_full = np.where(abs_na <= na_max, h_re + 1j * h_im, 0.0 + 0.0j)
     e_rcwa = np.fft.ifft(np.fft.fft(e_in) * h_full)
     return e_rcwa, np.abs(e_rcwa) ** 2
@@ -454,21 +456,21 @@ def main() -> None:
     parser.add_argument("--save-nearfield", action="store_true")
     args = parser.parse_args()
 
-    bars_tb: List[Tuple[float, float, float]] = []
+    bars_tb: list[tuple[float, float, float]] = []
     if args.mode == "device":
         from photon_prime.benchmarks.meep_trapezoid import _compute_top_bot_widths
 
         if args.bars_json is not None:
             raw = json.loads(args.bars_json.read_text())
             if isinstance(raw, dict) and "bars_top_bot" in raw:
-                bars_tb = [tuple(map(float, item)) for item in raw["bars_top_bot"]]
+                bars_tb = [(float(item[0]), float(item[1]), float(item[2])) for item in raw["bars_top_bot"]]
             elif isinstance(raw, dict) and "bars" in raw:
-                bars_nom = [tuple(map(float, item)) for item in raw["bars"]]
+                bars_nom = [(float(item[0]), float(item[1])) for item in raw["bars"]]
                 bars_tb = _compute_top_bot_widths(
                     bars_nom, args.thickness, args.theta_sw, args.cd_bias, args.anchor
                 )
             else:
-                bars_nom = [tuple(map(float, item)) for item in raw]
+                bars_nom = [(float(item[0]), float(item[1])) for item in raw]
                 bars_tb = _compute_top_bot_widths(
                     bars_nom, args.thickness, args.theta_sw, args.cd_bias, args.anchor
                 )

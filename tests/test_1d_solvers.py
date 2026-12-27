@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from photon_prime.config import CANONICAL_GRATING
 from photon_prime.benchmarks.fmmax_grating import solve_grating_spectrum
+from photon_prime.config import CANONICAL_GRATING
 from photon_prime.solvers.rcwa_1d_hermitian import solve_spectrum_eigh, transmittance_eigh
 from photon_prime.solvers.rcwa_1d_modefree import (
     solve_spectrum_modefree,

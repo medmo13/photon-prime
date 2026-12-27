@@ -6,8 +6,8 @@ import argparse
 import json
 import math
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import List, Sequence, Tuple
 
 import meep as mp
 import numpy as np
@@ -22,7 +22,7 @@ def run_meep_finite_array(
     n_cells: int,
     period_x: float = 0.90,
     thickness: float = 0.25,
-    bars_top_bot: Sequence[Tuple[float, float, float]] = ((0.225, 0.30, 0.30), (0.675, 0.24, 0.24)),
+    bars_top_bot: Sequence[tuple[float, float, float]] = ((0.225, 0.30, 0.30), (0.675, 0.24, 0.24)),
     n_si: float = 3.48,
     n_sub: float = 1.45,
     wl_min: float = 1.29,
@@ -115,7 +115,7 @@ def run_meep_finite_array(
     # 2. Semi-infinite substrate + finite N_cells non-periodic trapezoid array
     sub_height = y_top - y_slab_max
     sub_center_y = y_slab_max + 0.5 * sub_height
-    geometry: List[mp.GeometricObject] = [
+    geometry: list[mp.GeometricObject] = [
         mp.Block(
             center=mp.Vector3(0.0, sub_center_y),
             size=mp.Vector3(mp.inf, sub_height, mp.inf),
@@ -166,7 +166,7 @@ def run_meep_finite_array(
     decayed_o = mp.stop_when_fields_decayed(
         25, mp.Ez, mp.Vector3(0.35 * l_array, 0.0), decay_threshold, sampling_interval=4
     )
-    t_cap: List[float | None] = [None]
+    t_cap: list[float | None] = [None]
 
     def _stop(s: mp.Simulation) -> bool:
         if t_cap[0] is None:
@@ -253,17 +253,17 @@ def main() -> None:
     if args.bars_json is not None:
         raw = json.loads(args.bars_json.read_text())
         if isinstance(raw, dict) and "bars_top_bot" in raw:
-            bars_tb = [tuple(map(float, item)) for item in raw["bars_top_bot"]]
+            bars_tb = [(float(item[0]), float(item[1]), float(item[2])) for item in raw["bars_top_bot"]]
         elif isinstance(raw, dict) and "bars" in raw:
-            bars_nom = [tuple(map(float, item)) for item in raw["bars"]]
+            bars_nom = [(float(item[0]), float(item[1])) for item in raw["bars"]]
             bars_tb = _compute_top_bot_widths(
                 bars_nom, args.thickness, args.theta_sw, args.cd_bias, args.anchor
             )
         else:
-            bars_nom = [tuple(map(float, item)) for item in raw]
-            if bars_nom and len(bars_nom[0]) == 3:
-                bars_tb = bars_nom  # type: ignore[assignment]
+            if raw and len(raw[0]) == 3:
+                bars_tb = [(float(item[0]), float(item[1]), float(item[2])) for item in raw]
             else:
+                bars_nom = [(float(item[0]), float(item[1])) for item in raw]
                 bars_tb = _compute_top_bot_widths(
                     bars_nom, args.thickness, args.theta_sw, args.cd_bias, args.anchor
                 )

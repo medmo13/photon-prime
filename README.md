@@ -2,6 +2,7 @@
 
 **Mode-Free Integer Tensor-Core Electrodynamics for Slanted-Sidewall Nonlocal Metasurfaces**
 
+[![CI](https://github.com/medmo13/photon-prime/actions/workflows/ci.yml/badge.svg)](https://github.com/medmo13/photon-prime/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/release-v1.0.0-blue)](https://github.com/medmo13/photon-prime/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0003--4727--3658-a6ce39)](https://orcid.org/0000-0003-4727-3658)
@@ -40,10 +41,13 @@ This project was verified on Linux with an NVIDIA RTX A500 Laptop GPU (4 GiB VRA
 - **JAX / GDSII (`gdstk`):** `.venv` (`python>=3.12,<3.13`, `uv sync`).
 - **Meep FDTD (optional independent verification):** isolated conda/mamba environment containing `meep`.
 
-### Run Verification Suite
+### Run Verification & Quality Checks
 
 ```bash
+ruff check src tests scripts
+pyright src
 PYTHONPATH=src python3 -m pytest tests/test_vector3d.py -v
+uv run pytest tests/test_1d_solvers.py tests/test_solver_parity.py -v
 ```
 
 ### Reproduce the 3D $C_{4v}$ SOI Laplacian Study

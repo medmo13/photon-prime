@@ -15,12 +15,11 @@ following PyTorch's Wirtinger gradient convention (``g_A = g_C @ B^H``).
 
 from __future__ import annotations
 
-from typing import Literal, Tuple
+from typing import Literal
 
 import torch
 import triton
 import triton.language as tl
-
 
 OzakiSliceDtype = Literal["int8", "fp16"]
 
@@ -87,7 +86,7 @@ def _ozaki_slice_rows_1pass_kernel(
     )
     rem = tl.where(sign != 0, -mag_u64.to(tl.int64), mag_u64.to(tl.int64))
 
-    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16
+    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16  # type: ignore[assignment]
     s_base = Slices_ptr + pid_b * stride_sb + pid_m * stride_sm + offs_k * stride_sk
 
     if S > 7:
@@ -166,7 +165,7 @@ def _ozaki_slice_rows_2pass_kernel(
     tl.store(Scales_ptr + pid_b * stride_scb + pid_m * stride_scm, scale_f64)
 
     F: tl.constexpr = 7 * S - 2
-    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16
+    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16  # type: ignore[assignment]
     s_row_ptr = Slices_ptr + pid_b * stride_sb + pid_m * stride_sm
 
     for k in range(0, K, BLOCK_K):
@@ -273,7 +272,7 @@ def _ozaki_slice_cols_kernel(
     tl.store(Scales_ptr + pid_b * stride_scb + offs_n * stride_scn, scale_f64, mask=mask_n)
 
     F: tl.constexpr = 7 * S - 2
-    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16
+    OUT_DTYPE: tl.constexpr = tl.int8 if USE_INT8 else tl.float16  # type: ignore[assignment]
     s_col_base = Slices_ptr + pid_b * stride_sb + offs_n[None, :] * stride_sn
 
     for k in range(0, K, BLOCK_K):
@@ -337,7 +336,7 @@ def _ozaki_slice_real(
     axis: int,
     num_slices: int = 8,
     slice_dtype: OzakiSliceDtype = "int8",
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Slice a batched ``float64`` matrix ``(..., R, C)`` into signed 7-bit layers.
 
     Uses zero-FP64-arithmetic IEEE-754 integer-bit Triton kernels so each operand is
@@ -381,7 +380,7 @@ def _ozaki_slice_real(
                 S=num_slices,
                 USE_INT8=(slice_dtype == "int8"),
                 BLOCK_K=block_k,
-                num_warps=4 if block_k >= 256 else 2,
+                num_warps=4 if block_k >= 256 else 2,  # type: ignore[call-arg]
             )
         else:
             _ozaki_slice_rows_2pass_kernel[(rows, bsz)](
@@ -402,7 +401,7 @@ def _ozaki_slice_real(
                 S=num_slices,
                 USE_INT8=(slice_dtype == "int8"),
                 BLOCK_K=256,
-                num_warps=4,
+                num_warps=4,  # type: ignore[call-arg]
             )
         return slices, scales
 
@@ -431,7 +430,7 @@ def _ozaki_slice_real(
             USE_INT8=(slice_dtype == "int8"),
             BLOCK_K=block_k,
             BLOCK_N=block_n,
-            num_warps=4,
+            num_warps=4,  # type: ignore[call-arg]
         )
         return slices, scales
 
@@ -479,7 +478,7 @@ def _ozaki_bmm_kernel(
     mask_m = offs_m < M
     mask_n = offs_n < N
 
-    ACC_DTYPE: tl.constexpr = tl.int32 if USE_INT8 else tl.float32
+    ACC_DTYPE: tl.constexpr = tl.int32 if USE_INT8 else tl.float32  # type: ignore[assignment]
 
     acc0 = tl.zeros((BM, BN), dtype=ACC_DTYPE)
     acc1 = tl.zeros((BM, BN), dtype=ACC_DTYPE)
@@ -647,7 +646,7 @@ def _launch_ozaki_bmm_slices(
     b_scales: torch.Tensor,
     num_slices: int,
     slice_dtype: OzakiSliceDtype,
-    out_shape: Tuple[int, ...],
+    out_shape: tuple[int, ...],
     bk_override: int | None = None,
 ) -> torch.Tensor:
     """Launch fused Triton Ozaki kernel on pre-sliced operand tensors."""
@@ -693,8 +692,8 @@ def _launch_ozaki_bmm_slices(
         BM=BM,
         BN=BN,
         BK=BK,
-        num_warps=4,
-        num_stages=2,
+        num_warps=4,  # type: ignore[call-arg]
+        num_stages=2,  # type: ignore[call-arg]
     )
     return out_3d.reshape(out_shape)
 

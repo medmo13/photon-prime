@@ -10,14 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from scipy.interpolate import RegularGridInterpolator
 
 from photon_prime.config import RESULTS_DIR
-
 
 OUT_DIR = RESULTS_DIR / "phase_b_3d_laplacian"
 CELL_PATH = OUT_DIR / "cell.png"

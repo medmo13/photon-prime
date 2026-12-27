@@ -17,7 +17,6 @@ import math
 import os
 import subprocess
 import time
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -31,9 +30,13 @@ from photon_prime.vector3d.geometry_2d import (
     ssp_2d_slanted_layers,
     symmetrize_c4v,
 )
-from photon_prime.vector3d.materials import eps_si_sellmeier, eps_sio2_sellmeier, n_si_sellmeier, n_sio2_sellmeier
+from photon_prime.vector3d.materials import (
+    eps_si_sellmeier,
+    eps_sio2_sellmeier,
+    n_si_sellmeier,
+    n_sio2_sellmeier,
+)
 from photon_prime.vector3d.rcwa_3d import Metasurface3DSpec, solve_3d_multilayer
-
 
 VENV_PYTHON = ROOT_DIR / ".venv" / "bin" / "python"
 
@@ -90,7 +93,6 @@ def verify_gate_2_fmmax_parity_and_sigma_z() -> None:
     eps_l, nxl, nyl, _, _ = build_conical_hole_layers(
         radius_top_um=0.26, theta_sw_deg=85.0, n_layers=nl, spec=spec, wl_um=wl_um, device="cpu"
     )
-    eps_si_const = float(eps_si_sellmeier(wl_um).item())
     eps_sub_const = float(eps_sio2_sellmeier(wl_um).item())
 
     # Save exact 3D permittivity stack for external fmmax comparison
@@ -234,7 +236,7 @@ np.savez("{npz_fmm}", Jt_fft=Jt_fft, T_fft=T_fft, R_fft=R_fft, Jt_jd=Jt_jd, T_jd
 def verify_gate_3_autodiff_and_multipoles() -> None:
     print("\n=== [Gate 3] Reverse-Mode Autodiff (SSP + INT8 Ozaki) & 3D Cartesian Multipoles ===")
     spec = Metasurface3DSpec(period_x=0.96, period_y=0.96, thickness=0.22, max_order=4, grid_nx=64, grid_ny=64)
-    nx, ny = spec.grid_nx, spec.grid_ny
+    nx = spec.grid_nx
     dx = spec.period_x / nx
     x = (torch.arange(nx, dtype=torch.float64, device="cuda") + 0.5) * dx - 0.5 * spec.period_x
     X, Y = torch.meshgrid(x, x, indexing="ij")

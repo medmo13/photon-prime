@@ -20,14 +20,14 @@ Key features:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Literal, Tuple
+from typing import Literal
 
 import torch
 
 from photon_prime.gpu.triton_ozaki import mixed_precision_csolve, ozaki_cmatmul
-from photon_prime.vector3d.materials import eps_si_sellmeier, eps_sio2_sellmeier
-
+from photon_prime.vector3d.materials import eps_sio2_sellmeier
 
 VectorFormulation = Literal["fft", "normal"]
 VectorBackend = Literal["cpu_f64", "gpu_f64", "gpu_f32", "gpu_ozaki_int8", "gpu_ozaki_fp16"]
@@ -63,7 +63,7 @@ class Vector3DResult:
     energy_err: torch.Tensor  # (B,) max(|R_s + T_s - 1|, |R_p + T_p - 1|)
 
 
-def generate_circular_orders(max_order: int, device: torch.device | str = "cpu") -> Tuple[torch.Tensor, torch.Tensor]:
+def generate_circular_orders(max_order: int, device: torch.device | str = "cpu") -> tuple[torch.Tensor, torch.Tensor]:
     """Return circularly truncated 2D diffraction orders ``(m_idx, n_idx)`` sorted by radius."""
     rng = range(-max_order, max_order + 1)
     pairs = [(m, n) for m in rng for n in rng if (m * m + n * n) <= (max_order * max_order)]
@@ -81,7 +81,6 @@ def _toep2d_from_grid(
     complex_dtype: torch.dtype,
 ) -> torch.Tensor:
     """Build 2D Toeplitz convolution matrix ``(L, NG, NG)`` from real-space grids ``(L, Nx, Ny)``."""
-    lead_shape = field_grid.shape[:-2]
     nx, ny = field_grid.shape[-2], field_grid.shape[-1]
     fh = torch.fft.fftn(field_grid.to(complex_dtype), dim=(-2, -1)) / float(nx * ny)
     dm_mod = torch.remainder(dm, nx)
@@ -94,7 +93,7 @@ def _get_backend_ops(
     num_slices: int = 8,
     num_refine: int = 2,
     stabilized_solve: bool = True,
-) -> Tuple[torch.device, torch.dtype, torch.dtype, Callable, Callable]:
+) -> tuple[torch.device, torch.dtype, torch.dtype, Callable, Callable]:
     if backend == "cpu_f64":
         mm = torch.matmul
         sol = torch.linalg.solve
@@ -142,7 +141,7 @@ def build_layer_pq_matrices(
     mm_fn: Callable = torch.matmul,
     solve_fn: Callable = torch.linalg.solve,
     eps_sup: float | torch.Tensor = 1.0,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Assemble ``P (B, L, 2NG, 2NG)`` and ``Q (B, L, 2NG, 2NG)`` Maxwell operators.
 
     Args:
@@ -288,11 +287,11 @@ def build_layer_pq_matrices(
 
 
 def _redheffer_star_batched(
-    Sa: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
-    Sb: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     mm_fn: Callable,
     solve_fn: Callable,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Whittaker-Culshaw Redheffer star product: [c_bot+, c_top-] = S [c_top+, c_bot-]."""
     sa11, sa12, sa21, sa22 = Sa
     sb11, sb12, sb21, sb22 = Sb
@@ -312,12 +311,12 @@ def _redheffer_star_batched(
 
 
 def _redheffer_star_chunked(
-    Sa: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
-    Sb: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    Sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     mm_fn: Callable,
     solve_fn: Callable,
     chunk_elems: int = 900_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     m_tot, n, _ = Sa[0].shape
     chunk = max(1, chunk_elems // max(1, n * n))
     if m_tot <= chunk:
@@ -326,8 +325,8 @@ def _redheffer_star_chunked(
     for st in range(0, m_tot, chunk):
         en = min(st + chunk, m_tot)
         sp = _redheffer_star_batched(
-            tuple(t[st:en] for t in Sa),
-            tuple(t[st:en] for t in Sb),
+            (Sa[0][st:en], Sa[1][st:en], Sa[2][st:en], Sa[3][st:en]),
+            (Sb[0][st:en], Sb[1][st:en], Sb[2][st:en], Sb[3][st:en]),
             mm_fn,
             solve_fn,
         )
@@ -339,31 +338,56 @@ def _redheffer_star_chunked(
 
 
 def _redheffer_tree_reduce(
-    S_layers: Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    S_layers: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
     bsz: int,
     nl: int,
     mm_fn: Callable,
     solve_fn: Callable,
     chunk_elems: int = 900_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     n = S_layers[0].shape[-1]
-    cur = tuple(t.reshape(bsz, nl, n, n) for t in S_layers)
+    cur: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+        S_layers[0].reshape(bsz, nl, n, n),
+        S_layers[1].reshape(bsz, nl, n, n),
+        S_layers[2].reshape(bsz, nl, n, n),
+        S_layers[3].reshape(bsz, nl, n, n),
+    )
     cur_l = nl
     while cur_l > 1:
         n_pairs = cur_l // 2
-        sa = tuple(t[:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n) for t in cur)
-        sb = tuple(t[:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n) for t in cur)
+        sa: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            cur[0][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[1][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[2][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[3][:, 0 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+        )
+        sb: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            cur[0][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[1][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[2][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+            cur[3][:, 1 : 2 * n_pairs : 2].reshape(bsz * n_pairs, n, n),
+        )
         sp = _redheffer_star_chunked(sa, sb, mm_fn, solve_fn, chunk_elems=chunk_elems)
-        sp4 = tuple(t.reshape(bsz, n_pairs, n, n) for t in sp)
+        sp4: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] = (
+            sp[0].reshape(bsz, n_pairs, n, n),
+            sp[1].reshape(bsz, n_pairs, n, n),
+            sp[2].reshape(bsz, n_pairs, n, n),
+            sp[3].reshape(bsz, n_pairs, n, n),
+        )
         if cur_l % 2 == 1:
-            cur = tuple(torch.cat([p, orig[:, -1:]], dim=1) for p, orig in zip(sp4, cur))
+            cur = (
+                torch.cat([sp4[0], cur[0][:, -1:]], dim=1),
+                torch.cat([sp4[1], cur[1][:, -1:]], dim=1),
+                torch.cat([sp4[2], cur[2][:, -1:]], dim=1),
+                torch.cat([sp4[3], cur[3][:, -1:]], dim=1),
+            )
         else:
             cur = sp4
         cur_l = cur[0].shape[1]
-    return tuple(t.squeeze(1) for t in cur)
+    return cur[0].squeeze(1), cur[1].squeeze(1), cur[2].squeeze(1), cur[3].squeeze(1)
 
 
-def _taylor_cos_sinc_coeffs(deg: int) -> Tuple[list[float], list[float]]:
+def _taylor_cos_sinc_coeffs(deg: int) -> tuple[list[float], list[float]]:
     """Taylor coefficients for ``cos(sqrt(X))`` and ``sinc(sqrt(X))`` up to degree ``deg``."""
     # c_k = (-1)^k / (2k)! ,  s_k = (-1)^k / (2k+1)!
     c_coeffs = [1.0]
@@ -411,7 +435,7 @@ def _compute_layer_s_modefree(
     solve_fn: Callable,
     chunk_elems: int = 900_000,
     propagator: VectorPropagator = "ps16",
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Compute per-slice scattering matrices in universal evanescent gap basis.
 
     Supports ``propagator="ps16"`` (shared-power Paterson-Stockmeyer, deg=16, s=4)
@@ -503,23 +527,22 @@ def _compute_layer_s_modefree(
 
         # Transform via non-singular reference gap basis: W0 = I, V0 = [[0, i*Y0], [-i*Y0, 0]]
         # V0^{-1} = [[0, i*Y0^{-1}], [-i*Y0^{-1}, 0]]
-        y0_2 = torch.cat([y0_c, y0_c], dim=-1)  # (cm, 2NG)
-
-        def _mul_v0_right(A: torch.Tensor) -> torch.Tensor:
+        def _mul_v0_right(A: torch.Tensor, _y0: torch.Tensor = y0_c) -> torch.Tensor:
             # A @ V0: first NG cols become (-i * y0 * A[:, NG:]), last NG cols become (i * y0 * A[:, :NG])
             a_l = A[..., :ng]
             a_r = A[..., ng:]
-            top_l = (-1j) * a_r * y0_c[:, None, :]
-            top_r = (1j) * a_l * y0_c[:, None, :]
+            top_l = (-1j) * a_r * _y0[:, None, :]
+            top_r = (1j) * a_l * _y0[:, None, :]
             return torch.cat([top_l, top_r], dim=-1)
 
-        def _mul_invv0_left(A: torch.Tensor) -> torch.Tensor:
+        def _mul_invv0_left(A: torch.Tensor, _y0: torch.Tensor = y0_c) -> torch.Tensor:
             # V0^{-1} @ A: top NG rows become (+i/y0 * A[NG:]), bottom NG rows become (-i/y0 * A[:NG])
-            inv_y = (1.0 / y0_c)[:, :, None]
+            inv_y = (1.0 / _y0)[:, :, None]
             t_rows = (1j) * inv_y * A[..., ng:, :]
             b_rows = (-1j) * inv_y * A[..., :ng, :]
             return torch.cat([t_rows, b_rows], dim=-2)
 
+        assert M11 is not None and M12 is not None and M21 is not None and M22 is not None
         M12V0 = _mul_v0_right(M12)
         V0iM21 = _mul_invv0_left(M21)
         V0iM22V0 = _mul_invv0_left(_mul_v0_right(M22))
@@ -560,7 +583,7 @@ def _compute_layer_s_eig(
     k0_dz: torch.Tensor,
     y0: torch.Tensor,
     chunk_elems: int = 900_000,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Reference eigensolver layer S-matrices in exact same Rumpf gap basis."""
     bsz, nl, n2, _ = P.shape
     ng = n2 // 2
@@ -607,7 +630,6 @@ def _compute_layer_s_eig(
         Ainv = AinvB[..., n2:]
 
         phi = torch.exp(1j * lam * k0_c[:, None].to(complex_dtype))
-        P_blk = A  # Rename matching Rumpf: S_11 = (A - X B A^{-1} X B)^{-1} ... wait exact match:
         # From c_0+ + c_0- = W a + W e^{i Phi} b, c_0+ - c_0- = V0^{-1}V(a - e^{i Phi} b):
         # 2 c_0+ = A a + B e^{i Phi} b,  2 c_0- = B a + A e^{i Phi} b;
         # c_1+ = W e^{i Phi} a + ... -> exact symmetric Rumpf formula:
@@ -658,7 +680,7 @@ def _uniform_v_matrix(
     eps_med: torch.Tensor,
     kx_g: torch.Tensor,
     ky_g: torch.Tensor,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Return homogeneous block-2x2 magnetic matrix ``V_m`` (in gap normalized ``[Ex, Ey]`` basis) and ``kz_g``."""
     bsz, ng = kx_g.shape
     complex_dtype = torch.complex128 if eps_med.dtype in (torch.float64, torch.complex128) else torch.complex64
@@ -694,7 +716,7 @@ def _interface_gap_to_medium_s(
     side: Literal["top", "bottom"],
     mm_fn: Callable,
     solve_fn: Callable,
-) -> Tuple[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor, torch.Tensor]:
+) -> tuple[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor, torch.Tensor]:
     """Compute interface S-matrix linking external uniform medium and internal reference gap."""
     bsz, ng = kx_g.shape
     n2 = 2 * ng
@@ -751,7 +773,7 @@ def _sp_inplane_basis(
     ky_norm: torch.Tensor,
     kz_norm: torch.Tensor,
     eps_med: torch.Tensor,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Return in-plane ``(Ex, Ey)`` components for unit-flux ``(s, p)`` waves in uniform medium.
 
     Both vectors are defined such that a single forward/backward mode amplitude ``a`` produces

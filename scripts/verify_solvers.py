@@ -15,17 +15,18 @@ import time
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.optimize import minimize_scalar
 
-from photon_prime.config import CANONICAL_GRATING, MEEP_PYTHON, RESULTS_DIR
 from photon_prime.benchmarks.fmmax_grating import (
     solve_grating_spectrum,
     verify_autodiff_gradient,
 )
+from photon_prime.config import CANONICAL_GRATING, MEEP_PYTHON, RESULTS_DIR
 
 
 def _run_meep_subprocess(

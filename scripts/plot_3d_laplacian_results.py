@@ -7,12 +7,12 @@ import shutil
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
 from photon_prime.config import RESULTS_DIR, ROOT_DIR
-
 
 OUT_DIR = RESULTS_DIR / "phase_b_3d_laplacian"
 ART_DIR = Path("/home/mohammed/.gemini/antigravity/brain/ac787841-d836-4058-9970-36ece9014337")
@@ -146,11 +146,11 @@ def plot_design_and_kspace() -> Path:
     b1 = ax.bar(x_pos - 0.5 * w_bar, r2_nom, w_bar, color="#8d99ae", edgecolor="#2b2d42", lw=0.7, label="Nominal (90° only)")
     b2 = ax.bar(x_pos + 0.5 * w_bar, r2_rob, w_bar, color="#2a9d8f", edgecolor="#1b4332", lw=0.7, label="Robust (82°–90°)")
     ax.axhline(0.0, color="k", lw=0.8)
-    for bar, val, tdc in zip(b1, r2_nom, tdc_nom):
+    for bar, val, tdc in zip(b1, r2_nom, tdc_nom, strict=True):
         lbl = f"{val:+.2f}\n({tdc*100:.2f}%)" if tdc >= 1e-3 else f"{val:+.2f}\n({tdc:.1e})"
         ax.text(bar.get_x() + bar.get_width() / 2, val + 0.025, lbl,
                 ha="center", va="bottom", fontsize=6.9, color="#2b2d42")
-    for bar, val, tdc in zip(b2, r2_rob, tdc_rob):
+    for bar, val, tdc in zip(b2, r2_rob, tdc_rob, strict=True):
         lbl = f"{val:+.2f}\n({tdc*100:.2f}%)" if tdc >= 1e-3 else f"{val:+.2f}\n({tdc:.1e})"
         ax.text(bar.get_x() + bar.get_width() / 2, val + 0.025, lbl,
                 ha="center", va="bottom", fontsize=6.9, color="#145a51", fontweight="bold")
@@ -237,11 +237,11 @@ def plot_cell_edges() -> Path:
     b1 = ax.bar(x_pos - 0.5 * w_bar, rp_nom, w_bar, color="#8d99ae", edgecolor="#2b2d42", lw=0.7, label="Nominal (90°)")
     b2 = ax.bar(x_pos + 0.5 * w_bar, rp_rob, w_bar, color="#2a9d8f", edgecolor="#1b4332", lw=0.7, label="Robust (82°–90°)")
     ax.axhline(0.0, color="k", lw=0.8)
-    for bar, val in zip(b1, rp_nom):
+    for bar, val in zip(b1, rp_nom, strict=True):
         va = "bottom" if val >= 0 else "top"
         dy = 0.03 if val >= 0 else -0.03
         ax.text(bar.get_x() + bar.get_width() / 2, val + dy, f"{val:+.2f}", ha="center", va=va, fontsize=7.5)
-    for bar, val in zip(b2, rp_rob):
+    for bar, val in zip(b2, rp_rob, strict=True):
         va = "bottom" if val >= 0 else "top"
         dy = 0.03 if val >= 0 else -0.03
         ax.text(bar.get_x() + bar.get_width() / 2, val + dy, f"{val:+.2f}", ha="center", va=va, fontsize=7.5, fontweight="bold")

@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import math
 import time
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -28,7 +27,6 @@ from photon_prime.config import RESULTS_DIR
 from photon_prime.vector3d.geometry_2d import ssp_2d_slanted_layers, symmetrize_c4v
 from photon_prime.vector3d.materials import eps_si_sellmeier, eps_sio2_sellmeier
 from photon_prime.vector3d.rcwa_3d import Metasurface3DSpec, solve_3d_multilayer
-
 
 OUT_DIR = RESULTS_DIR / "phase_b_3d_laplacian"
 WL_UM = 1.55
@@ -244,7 +242,6 @@ def _reconstruct_full_2d_tensor(
     axis = np.linspace(-K_MAX, K_MAX, n_grid)
     KX, KY = np.meshgrid(axis, axis, indexing="xy")
     KR = np.hypot(KX, KY)
-    PHI = np.arctan2(KY, KX)  # (-pi, pi]
 
     # Map any angle phi into irreducible octant [0, pi/4] via D4 group element R_g
     from scipy.interpolate import RegularGridInterpolator
@@ -418,7 +415,7 @@ def _evaluate_highres(
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda")
-    nx = ny = 64
+    nx = 64
     dx = PERIOD_UM / nx
     x = (torch.arange(nx, dtype=torch.float64, device=device) + 0.5) * dx - 0.5 * PERIOD_UM
     X, Y = torch.meshgrid(x, x, indexing="ij")

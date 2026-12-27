@@ -6,7 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any
 
 import gdstk
 
@@ -19,7 +19,7 @@ def _snap_val(val: float, grid_um: float) -> float:
     return round(float(val) / grid_um) * grid_um
 
 
-def _make_l_fiducial(cx: float, cy: float, sx: float, sy: float, arm: float = 6.0, width: float = 1.5, layer: int = 10) -> List[gdstk.Polygon]:
+def _make_l_fiducial(cx: float, cy: float, sx: float, sy: float, arm: float = 6.0, width: float = 1.5, layer: int = 10) -> list[gdstk.Polygon]:
     """Create an L-shaped alignment mark pointing in signs ``(sx, sy)``."""
     x_a, x_b = (cx, cx + sx * arm)
     y_a, y_b = (cy, cy + sy * arm)
@@ -39,7 +39,7 @@ def _make_l_fiducial(cx: float, cy: float, sx: float, sy: float, arm: float = 6.
 
 
 def export_metasurface_gds(
-    designs: Dict[str, Dict[str, Any]],
+    designs: dict[str, dict[str, Any]],
     out_gds: Path,
     out_report_json: Path,
     n_cells: int = 50,
@@ -47,7 +47,7 @@ def export_metasurface_gds(
     period_x: float = 0.90,
     min_feature_nm: float = 60.0,
     grid_nm: float = 1.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Export multi-design GDSII layout with 50-cell arrays, fiducials, and read-back DRC."""
     grid_um = float(grid_nm) * 1e-3
     l_array = float(n_cells) * float(period_x)
@@ -57,9 +57,9 @@ def export_metasurface_gds(
     lib = gdstk.Library(unit=1e-6, precision=1e-9)
     die_cell = lib.new_cell("DIE_PHOTON_PRIME")
 
-    nominal_edges: Dict[str, List[Tuple[float, float]]] = {}
-    snapped_bars_map: Dict[str, List[Tuple[float, float]]] = {}
-    cell_to_design: Dict[str, str] = {}
+    nominal_edges: dict[str, list[tuple[float, float]]] = {}
+    snapped_bars_map: dict[str, list[tuple[float, float]]] = {}
+    cell_to_design: dict[str, str] = {}
 
     design_names = list(designs.keys())
     pitch_die = 120.0
@@ -76,8 +76,8 @@ def export_metasurface_gds(
         cell_to_design[arr_name] = name
 
         unit_cell = lib.new_cell(unit_name)
-        edges_nom: List[Tuple[float, float]] = []
-        bars_snap: List[Tuple[float, float]] = []
+        edges_nom: list[tuple[float, float]] = []
+        bars_snap: list[tuple[float, float]] = []
 
         for xc, w in bars_raw:
             x0_nom = float(xc) - 0.5 * float(w)
@@ -181,16 +181,16 @@ def verify_gds_drc(
     expected_n_cells: int,
     min_feature_nm: float = 60.0,
     period_x: float = 0.90,
-    nominal_edges: Dict[str, List[Tuple[float, float]]] | None = None,
-    snapped_bars_map: Dict[str, List[Tuple[float, float]]] | None = None,
-    cell_to_design: Dict[str, str] | None = None,
-) -> Dict[str, Any]:
+    nominal_edges: dict[str, list[tuple[float, float]]] | None = None,
+    snapped_bars_map: dict[str, list[tuple[float, float]]] | None = None,
+    cell_to_design: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Read back a GDSII file with gdstk and execute automated geometric DRC checks."""
     lib_in = gdstk.read_gds(str(gds_path))
     cells_by_name = {c.name: c for c in lib_in.cells}
     arr_cells = sorted([name for name in cells_by_name if name.startswith(f"ARRAY_{expected_n_cells}CELL_")])
 
-    per_design: Dict[str, Any] = {}
+    per_design: dict[str, Any] = {}
     all_pass = len(arr_cells) > 0
 
     for cname in arr_cells:
@@ -202,8 +202,8 @@ def verify_gds_drc(
         union_area = float(sum(p.area() for p in merged))
         overlap_area = abs(sum_area - union_area)
 
-        intervals: List[Tuple[float, float]] = []
-        y_bounds: List[Tuple[float, float]] = []
+        intervals: list[tuple[float, float]] = []
+        y_bounds: list[tuple[float, float]] = []
         for p in polys:
             bb = p.bounding_box()
             intervals.append((float(bb[0][0]), float(bb[1][0])))
@@ -222,7 +222,7 @@ def verify_gds_drc(
             n_bars_cell = len(edges_sorted)
             l_array = expected_n_cells * period_x
             expected_count = expected_n_cells * n_bars_cell
-            errs: List[float] = []
+            errs: list[float] = []
             for m in range(expected_n_cells):
                 x0 = -0.5 * l_array + m * period_x
                 for j, (el, er) in enumerate(edges_sorted):
@@ -255,6 +255,7 @@ def verify_gds_drc(
         y_lo_all = min(yb[0] for yb in y_bounds) if y_bounds else 0.0
         y_hi_all = max(yb[1] for yb in y_bounds) if y_bounds else 0.0
 
+        assert dname is not None
         per_design[dname] = {
             "cell_name": cname,
             "polygon_count": int(poly_count),

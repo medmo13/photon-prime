@@ -39,7 +39,6 @@ def run_meep_grating(
     # Place grating slab centered near y = 0: slab spans [-thickness/2, +thickness/2].
     y_slab_min = -0.5 * thickness
     y_slab_max = 0.5 * thickness
-    y_bot = -0.5 * sy
     y_top = 0.5 * sy
 
     # Source in air (-y side), propagation along +y.

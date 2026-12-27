@@ -16,10 +16,9 @@ import json
 import math
 import os
 import subprocess
-import time
-from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +28,6 @@ from photon_prime.config import MEEP_PYTHON, RESULTS_DIR, ROOT_DIR
 from photon_prime.vector3d.geometry_2d import ssp_2d_slanted_layers
 from photon_prime.vector3d.materials import eps_si_sellmeier, eps_sio2_sellmeier
 from photon_prime.vector3d.rcwa_3d import Metasurface3DSpec, solve_3d_multilayer
-
 
 OUT_DIR = RESULTS_DIR / "phase_b_3d_laplacian"
 VENV_PYTHON = ROOT_DIR / ".venv" / "bin" / "python"
@@ -97,14 +95,16 @@ def _run_gds_export(polys_mid: list[list[list[float]]], rho_mid: np.ndarray) -> 
     # Also check diagonal Si bridge width
     diag = np.diag(mask_si)
     diag_si_runs = []
-    cur = bool(diag[0]); cnt = 1
+    cur = bool(diag[0])
+    cnt = 1
     for b in diag[1:]:
         if bool(b) == cur:
             cnt += 1
         else:
             if cur:
                 diag_si_runs.append(cnt * dx * math.sqrt(2.0))
-            cur = bool(b); cnt = 1
+            cur = bool(b)
+            cnt = 1
     if cur:
         diag_si_runs.append(cnt * dx * math.sqrt(2.0))
     if diag[0] and diag[-1] and len(diag_si_runs) >= 2:

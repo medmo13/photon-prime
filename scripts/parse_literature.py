@@ -7,7 +7,6 @@ import json
 import re
 from pathlib import Path
 
-
 RAW_DIR = Path(__file__).resolve().parents[1] / "literature" / "raw"
 BIB_PATH = Path(__file__).resolve().parents[1] / "literature" / "bibliography.bib"
 SUMMARY_PATH = RAW_DIR / "deduplicated_corpus.json"
