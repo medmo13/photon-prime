@@ -362,7 +362,7 @@ def _ozaki_slice_real(
             return slices, scales
         if cols <= 1024:
             block_k = max(64, triton.next_power_of_2(cols))
-            _ozaki_slice_rows_1pass_kernel[(rows, bsz)](
+            _ozaki_slice_rows_1pass_kernel[(rows, bsz)](  # type: ignore[index]
                 mat_3d,
                 slices,
                 scales,
@@ -383,7 +383,7 @@ def _ozaki_slice_real(
                 num_warps=4 if block_k >= 256 else 2,  # type: ignore[call-arg]
             )
         else:
-            _ozaki_slice_rows_2pass_kernel[(rows, bsz)](
+            _ozaki_slice_rows_2pass_kernel[(rows, bsz)](  # type: ignore[index]
                 mat_3d,
                 slices,
                 scales,
@@ -411,7 +411,7 @@ def _ozaki_slice_real(
             return slices, scales
         block_n = 16 if cols <= 64 else 32
         block_k = 64
-        _ozaki_slice_cols_kernel[(triton.cdiv(cols, block_n), bsz)](
+        _ozaki_slice_cols_kernel[(triton.cdiv(cols, block_n), bsz)](  # type: ignore[index]
             mat_3d,
             slices,
             scales,
@@ -663,7 +663,7 @@ def _launch_ozaki_bmm_slices(
     BN = 32
     BK = bk_override if bk_override is not None else (64 if K >= 64 else 32)
     grid = (triton.cdiv(M, BM), triton.cdiv(N, BN), bsz)
-    _ozaki_bmm_kernel[grid](
+    _ozaki_bmm_kernel[grid](  # type: ignore[index]
         a_slices,
         b_slices,
         a_scales,

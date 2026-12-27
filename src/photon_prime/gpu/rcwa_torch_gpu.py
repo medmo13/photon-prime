@@ -395,8 +395,8 @@ def transmittance_torch_dimer(
     else:
         wl_t = torch.as_tensor(wavelengths, dtype=real_dtype, device=device)
 
-    w1_t = w1.to(device=device, dtype=real_dtype) if isinstance(w1, torch.Tensor) else torch.as_tensor(w1, dtype=real_dtype, device=device)
-    w2_t = w2.to(device=device, dtype=real_dtype) if isinstance(w2, torch.Tensor) else torch.as_tensor(w2, dtype=real_dtype, device=device)
+    w1_t = w1.to(device=device, dtype=real_dtype) if isinstance(w1, torch.Tensor) else torch.as_tensor(w1, dtype=real_dtype, device=device)  # type: ignore[union-attr]
+    w2_t = w2.to(device=device, dtype=real_dtype) if isinstance(w2, torch.Tensor) else torch.as_tensor(w2, dtype=real_dtype, device=device)  # type: ignore[union-attr]
 
     grid_nx = nx or spec.fmmax_nx
     x_1d = (torch.arange(grid_nx, dtype=real_dtype, device=device) + 0.5) * (spec.period_x / grid_nx)

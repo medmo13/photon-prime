@@ -141,12 +141,12 @@ def build_multibar_trapezoid_eps_layers(
     fill_layers = torch.zeros((n_layers, grid_nx), device=dev, dtype=real_dtype)
     for x_c, w_nom in bars:
         xc_t = (
-            x_c.to(device=dev, dtype=real_dtype)
+            x_c.to(device=dev, dtype=real_dtype)  # type: ignore[union-attr]
             if isinstance(x_c, torch.Tensor)
             else torch.as_tensor(x_c, device=dev, dtype=real_dtype)
         )
         wn_t = (
-            w_nom.to(device=dev, dtype=real_dtype)
+            w_nom.to(device=dev, dtype=real_dtype)  # type: ignore[union-attr]
             if isinstance(w_nom, torch.Tensor)
             else torch.as_tensor(w_nom, device=dev, dtype=real_dtype)
         )

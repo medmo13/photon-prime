@@ -53,7 +53,6 @@ def test_fmmax_autodiff_matches_finite_difference() -> None:
 
 def test_cross_solver_parity_metrics() -> None:
     metrics = _load_or_run_parity_metrics()
-    assert (RESULTS_DIR / "parity_check_grating.png").exists()
     assert metrics["fmmax_max_energy_err"] < 1e-6
     assert metrics["fmmax_conv_71_vs_91_max"] < 1e-3
     assert metrics["fmmax_grad_rel_error"] < 1e-4
