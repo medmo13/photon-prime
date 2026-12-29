@@ -3,7 +3,7 @@
 **Mode-Free Integer Tensor-Core Electrodynamics for Slanted-Sidewall Nonlocal Metasurfaces**
 
 [![CI](https://github.com/medmo13/photon-prime/actions/workflows/ci.yml/badge.svg)](https://github.com/medmo13/photon-prime/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](https://github.com/medmo13/photon-prime/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-v1.0.1-blue)](https://github.com/medmo13/photon-prime/releases/tag/v1.0.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0003--4727--3658-a6ce39)](https://orcid.org/0000-0003-4727-3658)
 
@@ -68,7 +68,7 @@ If you use this codebase, GDSII mask layouts, or benchmark datasets, please cite
 - **Author:** Mohammed Benaissa (<med.benaissa.dz@gmail.com>)
 - **Affiliation:** Abou Bekr Belkaid University of Tlemcen, Tlemcen, Algeria
 - **ORCID:** <https://orcid.org/0000-0003-4727-3658>
-- **Repository:** <https://github.com/medmo13/photon-prime> (release `v1.0.0`)
+- **Repository:** <https://github.com/medmo13/photon-prime> (release `v1.0.1`)
 
 ## License
 

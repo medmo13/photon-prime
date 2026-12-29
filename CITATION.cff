@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, GDSII layouts, or datasets, please cite the accompanying work."
 title: "photon-prime: Mode-Free Integer Tensor-Core Electrodynamics for Slanted-Sidewall Nonlocal Metasurfaces"
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-26
 license: MIT
 repository-code: "https://github.com/medmo13/photon-prime"

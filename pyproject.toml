@@ -1,6 +1,6 @@
 [project]
 name = "photon-prime"
-version = "1.0.0"
+version = "1.0.1"
 description = "Fabrication-robust differentiable inverse design for nonlocal and quasi-BIC metasurfaces"
 requires-python = ">=3.12,<3.13"
 dependencies = [
